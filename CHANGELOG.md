@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 ## [Unreleased]
 
 ### Added
+- WorkBuddy support: skill installs to `~/.workbuddy/skills/hatch-pet` (also `~/.codebuddy/skills`, `~/.agents/skills`); docs cover WorkBuddy usage and built-in `ImageGen` / `ImageEdit` image backend; `SKILL.md` adds `description_en`, `license`, and WorkBuddy install/invocation section.
+- `scripts/install_skill.py`: install/update `hatch-pet` for Pi Agent / WorkBuddy / CodeBuddy / generic Agent Skills clients (`--target auto|all|pi|workbuddy|codebuddy|agents`, `--mode copy|link|clone`, `--dest`, `--dry-run`, `--check`, `--json`); copies `prompts/hatch-config.md` for Pi and verifies Python + Pillow + numpy.
 - `/hatch-config` Pi slash command (`prompts/hatch-config.md`): configure `provider` / `model` / `access_key` (plus `base_url`, `edit_model`, `quality`, `timeout`) with `key=value` arguments, or run `show` / `test [--live]` / `clear`.
 - `scripts/hatch_config.py`: key=value front-end over `scripts/image_config.py` (aliases `access_key` / `api_key` / `key`, standard `--provider` / `--model` / `--access-key` flags, `--config`, `--from`, `test` after set); never prints the raw key.
 

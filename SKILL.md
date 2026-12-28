@@ -1,15 +1,36 @@
 ---
 name: hatch-pet
 description: 把角色描述（可带参考图）通过一条确定性流水线打包成 8×9 精灵表宠物资产（cell 192×208，总尺寸 1536×1872，透明底，WebP），产出 pet.json + spritesheet.webp 并安装到宠物目录。当用户说 hatch a pet / 生成宠物 / 制作 Codex 宠物 / codex pet / 宠物精灵表 时使用此 skill；在 Pi 中也可用 /skill:hatch-pet 显式调用。
-compatibility: 需要 Python 3.11+、Pillow、numpy；图像生成依赖 Pi 的图像工具（如 imagine 扩展）或配置好的 relay-imagegen / 火山方舟 Ark 端点。
+description_en: Turn a one-line character description (plus an optional reference image) into an installable 8×9 sprite-sheet desktop pet asset (cell 192×208, atlas 1536×1872, transparent WebP) via a deterministic pipeline that emits pet.json + spritesheet.webp. Use when the user says hatch a pet, generate pet, codex pet, or pet sprite sheet.
+compatibility: 需要 Python 3.11+、Pillow、numpy；图像生成依赖客户端图像工具（Pi 的 imagine、WorkBuddy 的 ImageGen/ImageEdit 等）或配置好的 relay-imagegen / 火山方舟 Ark 端点。
+license: MIT
 metadata:
   version: "1.0.0"
   agent: pi
+  also_compatible: workbuddy
 ---
 
 # hatch-pet
 
-这是一个 **Pi agent skill**（也兼容 Agent Skills 规范，可用 `/skill:hatch-pet` 显式调用）。把「一句话角色描述（+ 可选参考图）」变成可安装的宠物资产：**视觉生成委托给图像生成工具，其余全部由本 skill 的 Python 脚本确定性完成**（抠图、抽帧、校验、拼表、预览、打包）。脚本不会凭空画图，也不会补全角色。
+这是一个 **Pi Agent / WorkBuddy skill**（兼容 Agent Skills 规范：Pi 用 `/skill:hatch-pet` 显式调用；WorkBuddy 中直接描述需求或引用 `hatch-pet` 技能）。把「一句话角色描述（+ 可选参考图）」变成可安装的宠物资产：**视觉生成委托给图像生成工具，其余全部由本 skill 的 Python 脚本确定性完成**（抠图、抽帧、校验、拼表、预览、打包）。脚本不会凭空画图，也不会补全角色。
+
+## 安装位置与更新
+
+| 客户端 | skills 目录 | 调用 |
+| --- | --- | --- |
+| Pi Agent | `~/.pi/agent/skills/hatch-pet` | `/skill:hatch-pet`；`/hatch-config`（需 `prompts/hatch-config.md` 复制到 `~/.pi/agent/prompts/`） |
+| WorkBuddy | `~/.workbuddy/skills/hatch-pet` | 对话中直接描述（如「生成宠物」）或显式引用 `hatch-pet` 技能 |
+| CodeBuddy / 通用 Agent Skills | `~/.codebuddy/skills/hatch-pet`、`~/.agents/skills/hatch-pet` | 让 Agent 加载 `hatch-pet` 技能 |
+
+安装 / 更新一条命令（仓库内执行，自动识别已安装的客户端；也可 `--target workbuddy|pi|all`，`--mode link` 做目录联接便于开发）：
+
+```bash
+python3 scripts/install_skill.py                  # 自动检测目标并安装/更新
+python3 scripts/install_skill.py --target workbuddy
+python3 scripts/install_skill.py --check          # 校验安装是否完整
+```
+
+WorkBuddy 不提供 Pi 的 `/hatch-config` 斜杠指令，Agent 直接运行 `python3 $S/hatch_config.py ...` 即可（见下文）。
 
 ## 一句话结论
 
@@ -27,7 +48,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # �
 
 图像生成后端（二选一，脚本本身不调任何图像 API 时交 `record_imagegen_result.py`；否则由 `run_imagegen.py` 按配置驱动下方两种 provider）：
 
-1. Pi 的图像工具（`imagine` 扩展，或任何可用的图像生成工具/脚本），生成后交 `record_imagegen_result.py` 登记；
+1. 客户端自带的图像工具（Pi 的 `imagine` 扩展；WorkBuddy 的 `ImageGen` / `ImageEdit` 内置工具；或任何可用的图像生成工具/脚本），生成后交 `record_imagegen_result.py` 登记。WorkBuddy 中每次出图后把结果保存到本地文件（如 `$RUN/out/base.png`）再登记；
 2. `run_imagegen.py` 批量驱动，按 `image-config` 里的 `provider` 自动分派：
    - `openai`（默认）：`relay-imagegen` CLI，读取项目配置 / `~/.hatch-pet/image-config.json` 里的 `api_key` / `base_url` / `model`，也兼容 Codex config/auth、cc-switch，**不需要环境变量**；
    - `volcengine`：火山方舟 Ark Seedream / SeedEdit 生图（本 skill 自带 `volc_imagegen.py`，调 `POST <base_url>/images/generations`，同样只读配置文件）。
@@ -38,7 +59,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # �
 
 统一管理 `~/.hatch-pet/image-config.json`（字段：`provider` / `api_key` / `base_url` / `model` / `edit_model` / `quality` / `timeout`）。
 
-**在 Pi 中直接输入 `/hatch-config`**（由 `~/.pi/agent/prompts/hatch-config.md` 提供，底层调用 `scripts/hatch_config.py`）：
+**在 Pi 中直接输入 `/hatch-config`**（由 `~/.pi/agent/prompts/hatch-config.md` 提供，底层调用 `scripts/hatch_config.py`）；WorkBuddy / 其它客户端直接运行等价的 `python3 $S/hatch_config.py ...`：
 
 ```text
 /hatch-config                                       # 显示当前配置（key 脱敏）
@@ -194,6 +215,7 @@ python3 $S/pet_job_status.py --run-dir $RUN [--json]
 | `record_imagegen_result.py` | 登记一次图像生成结果（复制、哈希、尺寸、早期排布校验告警） |
 | `run_imagegen.py` | 按配置 provider 批量出图并自动登记（openai → relay-imagegen；volcengine → volc_imagegen.py；支持 `--dry-run`） |
 | `hatch_config.py` | `/hatch-config` 指令前端：`provider=... model=... access_key=...`、`show` / `test [--live]` / `clear`；转调 `image_config.py` |
+| `install_skill.py` | 安装/更新 skill 到 Pi Agent、WorkBuddy（`~/.workbuddy/skills`）、CodeBuddy、通用 `~/.agents/skills`（`--mode copy\|link\|clone`、`--check`、`--dry-run`） |
 | `image_config.py` | `image-config` 指令：`set`（`--provider openai\|volcengine`、`--access-key` 别名）/ `show` / `test [--live]` / `clear` 图像配置 |
 | `volc_imagegen.py` | 火山方舟 Ark 生图客户端（Seedream 文生图 / SeedEdit 图生图），由 `run_imagegen.py` / `image_config.py test --live` 调用 |
 | `derive_running_left_from_running_right.py` | `running-left` 镜像派生（需 `--confirm-symmetric`） |
