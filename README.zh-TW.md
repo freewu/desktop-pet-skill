@@ -1,0 +1,80 @@
+# desktop-pet-skill
+
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文
+
+支援 **Pi Agent / Workbuddy** 的 skill：**hatch-pet**。把一句角色描述（+ 可選參考圖）變成可安裝的桌面寵物資產：一條確定性流水線產出 8×9 精靈表（cell 192×208，總尺寸 1536×1872，透明底 WebP），並輸出 `pet.json` + `spritesheet.webp`。
+
+圖像生成交給你的圖像工具（`imagine` 或設定好的 OpenAI 相容中轉 / 火山方舟 Ark 端點）；其餘工作——去背、抽幀、QA、拼表、預覽、打包——全部由內建 Python 腳本確定性完成。
+
+## 安裝
+
+### 方式一：讓 Agent 幫你安裝（推薦）
+
+把下面這段指令貼給 **Pi Agent** 或 **Workbuddy**：
+
+```text
+請安裝 skill「hatch-pet」：https://github.com/freewu/desktop-pet-skill
+1. 將倉庫 clone 到 ~/.pi/agent/skills/hatch-pet（Pi Agent）或 Workbuddy 的 skills 目錄；若已存在則改為 pull。
+2. 確認 <skills-dir>/hatch-pet/SKILL.md 存在，且 scripts/ 下腳本齊全。
+3. 檢查 Python 3.11+ 與 Pillow、numpy 是否已安裝，缺少則安裝。
+4. 回報最終路徑以及如何呼叫該 skill。
+```
+
+### 方式二：手動安裝
+
+Pi Agent（`~/.pi/agent/skills/hatch-pet`）：
+
+```bash
+git clone https://github.com/freewu/desktop-pet-skill.git ~/.pi/agent/skills/hatch-pet
+# 已安裝過？原地更新：
+git -C ~/.pi/agent/skills/hatch-pet pull
+
+# Windows 備選：目錄聯接，改倉庫即生效
+powershell -NoProfile -Command "New-Item -ItemType Junction -Path \"$env:USERPROFILE\.pi\agent\skills\hatch-pet\" -Target \"$(pwd)\""
+```
+
+Workbuddy / 其他 Agent Skills 客戶端：把本倉庫（包含 `SKILL.md` 的目錄）clone 到其 skills 目錄，或直接上傳整個資料夾作為 skill。
+
+## 依賴
+
+```bash
+python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
+```
+
+- Python 3.11+
+- Pillow、numpy
+- 圖像生成後端（二選一）：
+  - Pi 的圖像工具（如 `imagine` 擴充）；
+  - 設定好的端點：`python3 scripts/image_config.py set --provider openai|volcengine ...`
+
+## 使用
+
+在 Pi Agent 中明確呼叫：
+
+```text
+/skill:hatch-pet
+```
+
+或直接描述需求，命中關鍵詞即可觸發：`hatch a pet`、`生成寵物`、`製作 Codex 寵物`、`codex pet`、`寵物精靈表`。
+
+範例：
+
+```text
+/skill:hatch-pet 一隻綠色的小恐龍程式設計師，戴護目鏡，名字叫 Sprout
+```
+
+流水線共 6 步：初始化 run → 生成基準角色圖 → 並行生成 9 條動畫列 strip → 抽幀/校驗/拼表 → 預覽與打包 → 失敗列進修復佇列（最多 3 輪）。
+
+## 目錄結構
+
+```
+SKILL.md          # skill 入口與完整工作流
+AGENTS.md         # 開發 / 發版約定
+references/       # 資產契約、動畫列規格、QA 閾值
+scripts/          # 確定性 Python 流水線
+CHANGELOG.md      # 版本更新記錄
+```
+
+## 授權
+
+[MIT](LICENSE)
