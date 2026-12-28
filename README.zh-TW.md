@@ -17,7 +17,8 @@
 1. 將倉庫 clone 到 ~/.pi/agent/skills/hatch-pet（Pi Agent）或 Workbuddy 的 skills 目錄；若已存在則改為 pull。
 2. 確認 <skills-dir>/hatch-pet/SKILL.md 存在，且 scripts/ 下腳本齊全。
 3. 檢查 Python 3.11+ 與 Pillow、numpy 是否已安裝，缺少則安裝。
-4. 回報最終路徑以及如何呼叫該 skill。
+4. 若目標是 Pi Agent，把 <skills-dir>/hatch-pet/prompts/hatch-config.md 複製到 ~/.pi/agent/prompts/，以啟用 /hatch-config 斜線指令。
+5. 回報最終路徑以及如何呼叫該 skill。
 ```
 
 ### 方式二：手動安裝
@@ -31,6 +32,10 @@ git -C ~/.pi/agent/skills/hatch-pet pull
 
 # Windows 備選：目錄聯接，改倉庫即生效
 powershell -NoProfile -Command "New-Item -ItemType Junction -Path \"$env:USERPROFILE\.pi\agent\skills\hatch-pet\" -Target \"$(pwd)\""
+
+# 啟用 Pi Agent 的 /hatch-config 斜線指令
+mkdir -p ~/.pi/agent/prompts
+cp ~/.pi/agent/skills/hatch-pet/prompts/hatch-config.md ~/.pi/agent/prompts/hatch-config.md
 ```
 
 Workbuddy / 其他 Agent Skills 客戶端：把本倉庫（包含 `SKILL.md` 的目錄）clone 到其 skills 目錄，或直接上傳整個資料夾作為 skill。
@@ -45,7 +50,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 - Pillow、numpy
 - 圖像生成後端（二選一）：
   - Pi 的圖像工具（如 `imagine` 擴充）；
-  - 設定好的端點：`python3 scripts/image_config.py set --provider openai|volcengine ...`
+  - 設定好的端點：`/hatch-config provider=... model=... access_key=...`（或 `python3 scripts/image_config.py set --provider openai|volcengine ...`）
 
 ## 使用
 
@@ -65,12 +70,28 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 
 流水線共 6 步：初始化 run → 生成基準角色圖 → 並行生成 9 條動畫列 strip → 抽幀/校驗/拼表 → 預覽與打包 → 失敗列進修復佇列（最多 3 輪）。
 
+### 圖像後端設定（`/hatch-config`）
+
+用設定檔與斜線指令管理生圖後端，不需改環境變數（儲存於 `~/.hatch-pet/image-config.json`，顯示時自動脫敏）：
+
+```text
+/hatch-config                                                                  # 檢視目前設定
+/hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
+/hatch-config test                                                             # 驗證探測（不出圖、不計費）
+/hatch-config test --live                                                      # 額外真出 1 張測試圖（會計費）
+/hatch-config clear
+```
+
+未傳 `model` 時保留既有/預設模型；切換到 `volcengine` 會重設為 Ark 預設 `base_url` 與模型。也可直接執行 `python3 scripts/hatch_config.py ...` 或 `python3 scripts/image_config.py ...`。
+
 ## 目錄結構
 
 ```
 SKILL.md          # skill 入口與完整工作流
 AGENTS.md         # 開發 / 發版約定
 references/       # 資產契約、動畫列規格、QA 閾值
+prompts/          # Pi 斜線指令模板（hatch-config.md）
 scripts/          # 確定性 Python 流水線
 CHANGELOG.md      # 版本更新記錄
 ```

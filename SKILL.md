@@ -34,9 +34,27 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # �
 
 下文 `$S` 指本 skill 的 `scripts/` 绝对路径，`$RUN` 指本次 run 目录。
 
-### image-config 指令（图像配置）
+### /hatch-config 与 image-config 指令（图像配置）
 
-统一管理 `~/.hatch-pet/image-config.json`（字段：`provider` / `api_key` / `base_url` / `model` / `edit_model` / `quality` / `timeout`）：
+统一管理 `~/.hatch-pet/image-config.json`（字段：`provider` / `api_key` / `base_url` / `model` / `edit_model` / `quality` / `timeout`）。
+
+**在 Pi 中直接输入 `/hatch-config`**（由 `~/.pi/agent/prompts/hatch-config.md` 提供，底层调用 `scripts/hatch_config.py`）：
+
+```text
+/hatch-config                                       # 显示当前配置（key 脱敏）
+/hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
+/hatch-config test                                  # 鉴权探测（不出图、不计费）
+/hatch-config test --live                           # 额外真出 1 张测试图（会计费）
+/hatch-config clear
+```
+
+- 键值语法：`provider=` / `model=` / `access_key=`（也接受 `api_key=` / `key=`）/ `base_url=` / `edit_model=` / `quality=` / `timeout=`；只写部分键即为部分更新。
+- 等价命令行（也可以用标准 `--provider` / `--api-key` / `--access-key` / `--model` 等 flag）：
+  `python3 $S/hatch_config.py provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>`
+- 未传 `model` 时沿用已有值；`provider` 切换为 `volcengine` 会自动使用 Ark 默认 `base_url` 与默认模型。
+
+也能直接使用 `image_config.py`：
 
 ```bash
 # OpenAI 兼容中转（relay-imagegen）
@@ -175,7 +193,8 @@ python3 $S/pet_job_status.py --run-dir $RUN [--json]
 | `prepare_pet_run.py` | 初始化 run：请求、配置、任务清单、布局参考图、提示词 |
 | `record_imagegen_result.py` | 登记一次图像生成结果（复制、哈希、尺寸、早期排布校验告警） |
 | `run_imagegen.py` | 按配置 provider 批量出图并自动登记（openai → relay-imagegen；volcengine → volc_imagegen.py；支持 `--dry-run`） |
-| `image_config.py` | `image-config` 指令：`set`（`--provider openai\|volcengine`）/ `show` / `test [--live]` / `clear` 图像配置 |
+| `hatch_config.py` | `/hatch-config` 指令前端：`provider=... model=... access_key=...`、`show` / `test [--live]` / `clear`；转调 `image_config.py` |
+| `image_config.py` | `image-config` 指令：`set`（`--provider openai\|volcengine`、`--access-key` 别名）/ `show` / `test [--live]` / `clear` 图像配置 |
 | `volc_imagegen.py` | 火山方舟 Ark 生图客户端（Seedream 文生图 / SeedEdit 图生图），由 `run_imagegen.py` / `image_config.py test --live` 调用 |
 | `derive_running_left_from_running_right.py` | `running-left` 镜像派生（需 `--confirm-symmetric`） |
 | `pet_job_status.py` | run 状态 / 阶段 / 下一步 |
@@ -195,7 +214,7 @@ python3 $S/pet_job_status.py --run-dir $RUN [--json]
 ## 边界约定（硬约束，不可协商）
 
 - 脚本**不能**画图、补全角色、伪造像素；**唯一**允许的派生是确认对称安全后的 `running-left` 水平镜像。
-- 图像生成由 Pi 图像工具或项目配置驱动的 `relay-imagegen` / 火山方舟 Ark（`volc_imagegen.py`）完成；凭据只从项目配置文件/CLI 配置读取（`image-config` / `run_imagegen.py --config`），不强迫用户设 `OPENAI_API_KEY` 或 `ARK_API_KEY`。
+- 图像生成由 Pi 图像工具或项目配置驱动的 `relay-imagegen` / 火山方舟 Ark（`volc_imagegen.py`）完成；凭据只从项目配置文件/CLI 配置读取（`/hatch-config` / `image-config` / `run_imagegen.py --config`），不强迫用户设 `OPENAI_API_KEY` 或 `ARK_API_KEY`。
 - 透明背景是契约：chroma key 要抠干净（无半透明残底、无杂点），未使用格子必须完全透明。
 - 风格硬约束（写进每个提示词）：轮廓在 192×208 可读；统一配色/比例/道具；禁止漂浮特效、文字、分格线、阴影、光晕、地面。
 - 一次 run 只产出一个宠物；目录名即 `pet-id`（slug）。

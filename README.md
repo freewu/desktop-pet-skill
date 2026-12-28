@@ -17,7 +17,8 @@ Install the skill "hatch-pet" from https://github.com/freewu/desktop-pet-skill
 1. Clone the repo into ~/.pi/agent/skills/hatch-pet (for Pi Agent) or into Workbuddy's skills directory (for Workbuddy). If the repo already exists, pull instead.
 2. Verify <skills-dir>/hatch-pet/SKILL.md exists and that each script under scripts/ is present.
 3. Check Python 3.11+ with Pillow and numpy installed; install them if missing.
-4. Report the final path and how to invoke the skill.
+4. For Pi Agent, copy <skills-dir>/hatch-pet/prompts/hatch-config.md into ~/.pi/agent/prompts/ so the /hatch-config slash command is available.
+5. Report the final path and how to invoke the skill.
 ```
 
 ### Option B — manual install
@@ -31,6 +32,10 @@ git -C ~/.pi/agent/skills/hatch-pet pull
 
 # Windows alternative — directory junction so edits in the repo take effect immediately:
 powershell -NoProfile -Command "New-Item -ItemType Junction -Path \"$env:USERPROFILE\.pi\agent\skills\hatch-pet\" -Target \"$(pwd)\""
+
+# enable the /hatch-config slash command in Pi Agent
+mkdir -p ~/.pi/agent/prompts
+cp ~/.pi/agent/skills/hatch-pet/prompts/hatch-config.md ~/.pi/agent/prompts/hatch-config.md
 ```
 
 Workbuddy / other Agent Skills clients: clone the repo (the directory containing `SKILL.md`) into the client's skills directory, or upload the whole folder as a skill.
@@ -45,7 +50,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 - Pillow, numpy
 - An image-generation backend, either:
   - Pi's image tool (e.g. the `imagine` extension), or
-  - a configured endpoint: `python3 scripts/image_config.py set --provider openai|volcengine ...`
+  - a configured endpoint: `/hatch-config provider=... model=... access_key=...` (or `python3 scripts/image_config.py set --provider openai|volcengine ...`)
 
 ## Usage
 
@@ -65,12 +70,28 @@ Example:
 
 The skill runs a 6-step pipeline: prepare run → generate canonical base image → generate 9 animation row strips → extract/inspect/compose/validate → preview & package → repair loop on failed rows (max 3 rounds).
 
+### Image backend config (`/hatch-config`)
+
+Configure the image backend without editing env vars (stored in `~/.hatch-pet/image-config.json`, key masked on display):
+
+```text
+/hatch-config                                                                  # show current config
+/hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
+/hatch-config test                                                             # auth probe (no image, no billing)
+/hatch-config test --live                                                      # also generate one test image (billed)
+/hatch-config clear
+```
+
+Without `model`, the existing/default model is kept; switching to `volcengine` resets `base_url`/`model` to Ark defaults. The same logic is available as `python3 scripts/hatch_config.py ...` and `python3 scripts/image_config.py ...`.
+
 ## Repository layout
 
 ```
 SKILL.md          # skill entry point and full workflow
 AGENTS.md         # contribution / release conventions
 references/       # asset contract, animation-row spec, QA rubric
+prompts/          # Pi slash-command prompt templates (hatch-config.md)
 scripts/          # deterministic Python pipeline
 CHANGELOG.md      # release notes
 ```

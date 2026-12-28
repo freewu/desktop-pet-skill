@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`image-config` command: inspect / write / test the image-generation config.
+"""`image-config` / `hatch-config` command: inspect / write / test the image-generation config.
 
 The skill stores its image backend credentials in a JSON file (no env vars):
 
@@ -18,12 +18,15 @@ https://ark.cn-beijing.volces.com/api/v3, model to doubao-seedream-4-0-250828
 Usage:
   python image_config.py show      [--config PATH] [--json]
   python image_config.py set       [--provider openai|volcengine]
-                                   [--api-key K] [--base-url URL] [--model NAME]
+                                   [--api-key K | --access-key K] [--base-url URL] [--model NAME]
                                    [--edit-model NAME] [--quality high] [--timeout 600]
                                    [--from FILE] [--config PATH]
   python image_config.py test      [--config PATH] [--live] [--size WxH]
                                    [--out PATH] [--timeout 120] [--insecure]
   python image_config.py clear     [--config PATH]
+
+For the Pi slash command `/hatch-config provider=... model=... access_key=...`,
+see `hatch_config.py` (a small key=value front-end that delegates here).
 """
 from __future__ import annotations
 
@@ -48,7 +51,8 @@ PROVIDERS = ("openai", "volcengine")
 DEFAULT_QUALITY = "high"
 DEFAULT_TIMEOUT = 600
 
-API_KEY_FIELDS = ("api_key", "apiKey", "key", "token", "openai_api_key", "OPENAI_API_KEY",
+API_KEY_FIELDS = ("api_key", "apiKey", "access_key", "accessKey", "ACCESS_KEY",
+                  "key", "token", "openai_api_key", "OPENAI_API_KEY",
                   "ark_api_key", "ARK_API_KEY")
 BASE_URL_FIELDS = ("base_url", "baseUrl", "baseURL", "api_base", "endpoint",
                    "openai_base_url", "OPENAI_BASE_URL", "ark_base_url", "ARK_BASE_URL")
@@ -399,7 +403,7 @@ def cmd_set(args) -> int:
     timeout = int(args.timeout or fcfg.get("timeout") or existing.get("timeout") or DEFAULT_TIMEOUT)
 
     if not api_key:
-        print(json.dumps({"ok": False, "error": "缺少 --api-key（或 --from <已有配置.json>）"},
+        print(json.dumps({"ok": False, "error": "缺少 --api-key / --access-key（或 --from <已有配置.json>）"},
                          ensure_ascii=False))
         return 1
     if not base_url:
@@ -554,7 +558,7 @@ def main(argv=None) -> int:
     p_set = sub.add_parser("set", help="write the image config file")
     p_set.add_argument("--provider", choices=PROVIDERS, default=None,
                        help="openai (OpenAI-compatible relay) or volcengine (火山方舟 Ark Seedream/SeedEdit)")
-    p_set.add_argument("--api-key", default=None)
+    p_set.add_argument("--api-key", "--access-key", dest="api_key", default=None)
     p_set.add_argument("--base-url", default=None)
     p_set.add_argument("--model", default=None, help="text-to-image model / endpoint id")
     p_set.add_argument("--edit-model", default=None, help="image-to-image model / endpoint id (defaults to --model)")
