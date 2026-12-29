@@ -35,10 +35,15 @@ window.HATCH_I18N['en'] = {
       { value: '192×208', label: 'cell size' },
       { value: 'WebP', label: 'RGBA transparent' }
     ],
-    cardTitle: 'Zhao Yining · demo-spritesheet.webp',
+    cardTitle: 'Zhao Yining · demo-spritesheet-zhaoyining.webp',
     actionsLabel: 'Switch demo action',
     tryLabel: 'Try an action',
-    visualHint: 'The demo mascot Zhao Yining plays straight from a real 1536×1872 8×9 sprite sheet — no video or GIF involved.'
+    visualHint: 'The demo mascot Zhao Yining plays straight from a real 1536×1872 8×9 sprite sheet — no video or GIF involved.',
+    petTabsLabel: 'Switch demo pet',
+    pets: [
+      { id: 'zhaoyining', tab: 'Zhao Yining', title: 'Zhao Yining · demo-spritesheet-zhaoyining.webp', hint: 'The demo mascot Zhao Yining plays straight from a real 1536×1872 8×9 sprite sheet — no video or GIF involved.' },
+      { id: 'sprout', tab: 'Sprout', title: 'Sprout · demo-spritesheet-sprout.webp', hint: 'The original demo mascot Sprout also reads the same 1536×1872 8×9 sprite sheet frame by frame — switch between both pets anytime.' }
+    ]
   },
   clients: {
     title: 'Works with the agent clients and image backends you already use',

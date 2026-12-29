@@ -108,7 +108,7 @@
           <div class="pet-card">
             <div class="pet-card-bar">
               <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="pet-card-title" data-i18n="hero.cardTitle">赵宜宁 · demo-spritesheet.webp</span>
+              <span class="pet-card-title" data-i18n="hero.cardTitle">赵宜宁 · demo-spritesheet-zhaoyining.webp</span>
             </div>
             <div class="stage">
               <canvas id="hero-canvas" width="192" height="208" role="img" aria-label="演示宠物动画预览" data-i18n-attr="aria-label:a11y.demoCanvas"></canvas>
@@ -116,6 +116,10 @@
               <span class="float-tag float-tag-b">1536×1872</span>
             </div>
             <div class="pet-card-foot">
+              <div class="pet-tabs pet-tabs-hero" id="hero-pet-tabs" role="tablist" aria-label="切换演示宠物" data-i18n-attr="aria-label:hero.petTabsLabel">
+                <button class="pet-tab active" type="button" role="tab" data-pet-tab="zhaoyining" aria-selected="true">赵宜宁</button>
+                <button class="pet-tab" type="button" role="tab" data-pet-tab="sprout" aria-selected="false">Sprout</button>
+              </div>
               <span class="chips-label" data-i18n="hero.tryLabel">试玩动作</span>
               <div class="action-chips" id="hero-actions" role="group" aria-label="切换演示动作" data-i18n-attr="aria-label:hero.actionsLabel"></div>
             </div>
@@ -184,6 +188,10 @@
 
         <div class="atlas-layout">
           <div class="demo-panel">
+            <div class="pet-tabs pet-tabs-demo" id="demo-pet-tabs" role="tablist" aria-label="切换演示宠物" data-i18n-attr="aria-label:hero.petTabsLabel">
+              <button class="pet-tab active" type="button" role="tab" data-pet-tab="zhaoyining" aria-selected="true">赵宜宁</button>
+              <button class="pet-tab" type="button" role="tab" data-pet-tab="sprout" aria-selected="false">Sprout</button>
+            </div>
             <div class="demo-stage checker">
               <canvas id="demo-canvas" width="192" height="208" role="img" aria-label="演示宠物动画预览" data-i18n-attr="aria-label:a11y.demoCanvas"></canvas>
             </div>

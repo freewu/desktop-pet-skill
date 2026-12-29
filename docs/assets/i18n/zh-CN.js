@@ -35,10 +35,15 @@ window.HATCH_I18N['zh-CN'] = {
       { value: '192×208', label: '单元格' },
       { value: 'WebP', label: '透明 RGBA' }
     ],
-    cardTitle: '赵宜宁 · demo-spritesheet.webp',
+    cardTitle: '赵宜宁 · demo-spritesheet-zhaoyining.webp',
     actionsLabel: '切换演示动作',
     tryLabel: '试玩动作',
-    visualHint: '演示角色赵宜宁直接读取 1536×1872 的 8×9 精灵表逐帧播放，不是视频或 GIF。'
+    visualHint: '演示角色赵宜宁直接读取 1536×1872 的 8×9 精灵表逐帧播放，不是视频或 GIF。',
+    petTabsLabel: '切换演示宠物',
+    pets: [
+      { id: 'zhaoyining', tab: '赵宜宁', title: '赵宜宁 · demo-spritesheet-zhaoyining.webp', hint: '演示角色赵宜宁直接读取 1536×1872 的 8×9 精灵表逐帧播放，不是视频或 GIF。' },
+      { id: 'sprout', tab: 'Sprout', title: 'Sprout · demo-spritesheet-sprout.webp', hint: '初代演示角色 Sprout 同样直接读取 1536×1872 的 8×9 精灵表逐帧播放，可与赵宜宁随时切换对比。' }
+    ]
   },
   clients: {
     title: '适配你正在用的 Agent 客户端与图像后端',

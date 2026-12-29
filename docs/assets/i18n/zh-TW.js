@@ -35,10 +35,15 @@ window.HATCH_I18N['zh-TW'] = {
       { value: '192×208', label: '儲存格' },
       { value: 'WebP', label: '透明 RGBA' }
     ],
-    cardTitle: '趙宜寧 · demo-spritesheet.webp',
+    cardTitle: '趙宜寧 · demo-spritesheet-zhaoyining.webp',
     actionsLabel: '切換示範動作',
     tryLabel: '試玩動作',
-    visualHint: '示範角色趙宜寧直接讀取 1536×1872 的 8×9 精靈表逐幀播放，不是影片或 GIF。'
+    visualHint: '示範角色趙宜寧直接讀取 1536×1872 的 8×9 精靈表逐幀播放，不是影片或 GIF。',
+    petTabsLabel: '切換示範寵物',
+    pets: [
+      { id: 'zhaoyining', tab: '趙宜寧', title: '趙宜寧 · demo-spritesheet-zhaoyining.webp', hint: '示範角色趙宜寧直接讀取 1536×1872 的 8×9 精靈表逐幀播放，不是影片或 GIF。' },
+      { id: 'sprout', tab: 'Sprout', title: 'Sprout · demo-spritesheet-sprout.webp', hint: '初代示範角色 Sprout 同樣直接讀取 1536×1872 的 8×9 精靈表逐幀播放，可與趙宜寧隨時切換對比。' }
+    ]
   },
   clients: {
     title: '適配你正在使用的 Agent 用戶端與圖像後端',

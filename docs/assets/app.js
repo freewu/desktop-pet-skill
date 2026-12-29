@@ -5,6 +5,17 @@
   var DEFAULT_LANG = 'zh-CN';
   var LANG_STORAGE = 'hatch-pet-lang';
   var THEME_STORAGE = 'hatch-pet-theme';
+  var PET_STORAGE = 'hatch-pet-demo-pet';
+
+  // Demo pets. Every sheet follows the same 8x9 contract (1536x1872, 57 frames).
+  var PETS = [
+    { id: 'zhaoyining', src: 'assets/demo-spritesheet-zhaoyining.webp?v=zhaoyining' },
+    { id: 'sprout', src: 'assets/demo-spritesheet-sprout.webp?v=sprout' }
+  ];
+  PETS.forEach(function (pet) {
+    pet.image = new Image();
+    pet.image.src = pet.src;
+  });
 
   var ROW_SPEC = [
     { id: 'idle', row: 0, frames: 6, ms: 165 },
@@ -104,11 +115,49 @@
   var quickstartSteps = $('#quickstart-steps');
   var quickFacts = $('#quick-facts');
   var faqList = $('#faq-list');
+  var heroPetTabs = $('#hero-pet-tabs');
+  var demoPetTabs = $('#demo-pet-tabs');
+  var petCardTitle = $('.pet-card-title');
+  var visualHintEl = $('.visual-hint');
 
   var currentLang = DEFAULT_LANG;
   var t = I18N[DEFAULT_LANG];
   var heroUserPicked = false;
   var copiedTimer = null;
+  var activePetId = detectInitialPet();
+
+  function petById(id) {
+    for (var i = 0; i < PETS.length; i += 1) {
+      if (PETS[i].id === id) return PETS[i];
+    }
+    return null;
+  }
+
+  function detectInitialPet() {
+    var params = new URLSearchParams(window.location.search);
+    var candidates = [params.get('pet'), safeGet(PET_STORAGE)];
+    for (var i = 0; i < candidates.length; i += 1) {
+      var id = String(candidates[i] || '').toLowerCase();
+      if (petById(id)) return petById(id).id;
+    }
+    return PETS[0].id;
+  }
+
+  function getActivePet() {
+    return petById(activePetId) || PETS[0];
+  }
+
+  function getActiveSheet() {
+    return getActivePet().image;
+  }
+
+  function localizedPet(id) {
+    var list = (t && t.hero && t.hero.pets) || [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
+    }
+    return { id: id, tab: id, title: id, hint: '' };
+  }
 
   function specFor(id) {
     for (var i = 0; i < ROW_SPEC.length; i += 1) {
@@ -125,10 +174,6 @@
     return { id: id, label: id, frames: specFor(id).frames, desc: '' };
   }
 
-  // Shared spritesheet image (actual demo asset, 1536x1872, 8x9 cells).
-  var sheetImage = new Image();
-  sheetImage.src = 'assets/demo-spritesheet.webp?v=zhaoyining';
-
   function createPlayer(canvas, initialRow, opts) {
     opts = opts || {};
     var ctx = canvas.getContext('2d');
@@ -138,19 +183,20 @@
     var playing = true;
     var lastTs = 0;
     var rafId = null;
-    var ready = false;
 
     function draw() {
-      if (!ready) return;
+      var image = getActiveSheet();
+      if (!image || !image.complete || !image.naturalWidth) return;
       var spec = specFor(rowId);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sheetImage, frame * 192, spec.row * 208, 192, 208, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, frame * 192, spec.row * 208, 192, 208, 0, 0, canvas.width, canvas.height);
     }
 
     function tick(ts) {
       rafId = window.requestAnimationFrame(tick);
-      if (!ready || !playing) {
+      var image = getActiveSheet();
+      if (!playing || !image || !image.complete || !image.naturalWidth) {
         lastTs = ts;
         return;
       }
@@ -166,15 +212,6 @@
       }
     }
 
-    function markReady() {
-      ready = true;
-      draw();
-      if (opts.onReady) opts.onReady();
-    }
-
-    if (sheetImage.complete && sheetImage.naturalWidth) markReady();
-    else sheetImage.addEventListener('load', markReady);
-
     return {
       start: function () {
         if (rafId == null) rafId = window.requestAnimationFrame(tick);
@@ -187,6 +224,10 @@
         draw();
         if (opts.onFrame) opts.onFrame(0);
         if (opts.onSelect) opts.onSelect(id);
+      },
+      refresh: function () {
+        draw();
+        if (opts.onFrame) opts.onFrame(frame);
       },
       toggle: function () {
         playing = !playing;
@@ -262,19 +303,59 @@
   }
 
   function drawRowThumbs() {
-    if (!sheetImage.complete || !sheetImage.naturalWidth) return;
+    var image = getActiveSheet();
+    if (!image || !image.complete || !image.naturalWidth) return;
     Array.prototype.forEach.call(document.querySelectorAll('.row-thumb'), function (canvas) {
       var ctx = canvas.getContext('2d');
       var row = Number(canvas.dataset.thumbRow);
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(sheetImage, 0, row * 208, 192, 208, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, row * 208, 192, 208, 0, 0, canvas.width, canvas.height);
     });
   }
 
-  sheetImage.addEventListener('load', function () {
+  function refreshSheets() {
+    heroPlayer.refresh();
+    demoPlayer.refresh();
     drawRowThumbs();
+  }
+
+  PETS.forEach(function (pet) {
+    pet.image.addEventListener('load', function () {
+      if (pet.id === activePetId) refreshSheets();
+    });
   });
+
+  function renderPetTabs() {
+    var html = PETS.map(function (pet) {
+      var loc = localizedPet(pet.id);
+      var active = pet.id === activePetId;
+      return '<button class="pet-tab' + (active ? ' active' : '') + '" type="button" role="tab" data-pet-tab="' + esc(pet.id) + '" aria-selected="' + (active ? 'true' : 'false') + '">' + esc(loc.tab) + '</button>';
+    }).join('');
+    [heroPetTabs, demoPetTabs].forEach(function (el) {
+      if (el) el.innerHTML = html;
+    });
+  }
+
+  function syncPetCopy() {
+    var loc = localizedPet(activePetId);
+    if (petCardTitle) petCardTitle.textContent = loc.title;
+    if (visualHintEl) visualHintEl.textContent = loc.hint;
+  }
+
+  function setActivePet(id) {
+    var pet = petById(id);
+    if (!pet || pet.id === activePetId) return;
+    activePetId = pet.id;
+    safeSet(PET_STORAGE, activePetId);
+    renderPetTabs();
+    syncPetCopy();
+    heroPlayer.select(heroPlayer.getRow());
+    demoPlayer.select(demoPlayer.getRow());
+    drawRowThumbs();
+    refreshSheets();
+    updateDemoInfo();
+  }
 
   /* ---------- Rendering ---------- */
 
@@ -398,6 +479,8 @@
     renderSpecs();
     renderMiniAtlas();
     updateDemoInfo();
+    renderPetTabs();
+    syncPetCopy();
     renderQa();
     renderQuickstart();
     renderFaq();
@@ -497,6 +580,12 @@
       return;
     }
 
+    var petTab = e.target.closest('[data-pet-tab]');
+    if (petTab) {
+      setActivePet(petTab.dataset.petTab);
+      return;
+    }
+
     var rowBtn = e.target.closest('.row-btn');
     if (rowBtn && demoPlayer) {
       demoPlayer.select(rowBtn.dataset.row);
@@ -535,6 +624,7 @@
   applyLanguage(detectInitialLang(), false);
   heroPlayer.start();
   demoPlayer.start();
+  refreshSheets();
 
   var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!prefersReduced) {

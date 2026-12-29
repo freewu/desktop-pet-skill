@@ -35,10 +35,15 @@ window.HATCH_I18N['ja'] = {
       { value: '192×208', label: 'セルサイズ' },
       { value: 'WebP', label: '透過 RGBA' }
     ],
-    cardTitle: '趙宜寧 · demo-spritesheet.webp',
+    cardTitle: '趙宜寧 · demo-spritesheet-zhaoyining.webp',
     actionsLabel: 'デモアクションを切り替え',
     tryLabel: 'アクションを試す',
-    visualHint: 'デモキャラクター趙宜寧は 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生しています。動画や GIF ではありません。'
+    visualHint: 'デモキャラクター趙宜寧は 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生しています。動画や GIF ではありません。',
+    petTabsLabel: 'デモペットを切り替える',
+    pets: [
+      { id: 'zhaoyining', tab: '趙宜寧', title: '趙宜寧 · demo-spritesheet-zhaoyining.webp', hint: 'デモキャラクター趙宜寧は 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生しています。動画や GIF ではありません。' },
+      { id: 'sprout', tab: 'Sprout', title: 'Sprout · demo-spritesheet-sprout.webp', hint: '初代デモキャラクター Sprout も同じ 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生します。趙宜寧といつでも切り替えて比較できます。' }
+    ]
   },
   clients: {
     title: 'いつものエージェントクライアントと画像バックエンドに対応',

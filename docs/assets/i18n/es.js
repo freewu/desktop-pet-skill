@@ -35,10 +35,15 @@ window.HATCH_I18N['es'] = {
       { value: '192×208', label: 'tamaño de celda' },
       { value: 'WebP', label: 'RGBA transparente' }
     ],
-    cardTitle: 'Zhao Yining · demo-spritesheet.webp',
+    cardTitle: 'Zhao Yining · demo-spritesheet-zhaoyining.webp',
     actionsLabel: 'Cambiar acción de demostración',
     tryLabel: 'Prueba una acción',
-    visualHint: 'La mascota de demostración, Zhao Yining, se reproduce directamente desde una hoja de sprites 8×9 de 1536×1872: no es un vídeo ni un GIF.'
+    visualHint: 'La mascota de demostración, Zhao Yining, se reproduce directamente desde una hoja de sprites 8×9 de 1536×1872: no es un vídeo ni un GIF.',
+    petTabsLabel: 'Cambiar mascota de demostración',
+    pets: [
+      { id: 'zhaoyining', tab: 'Zhao Yining', title: 'Zhao Yining · demo-spritesheet-zhaoyining.webp', hint: 'La mascota de demostración, Zhao Yining, se reproduce directamente desde una hoja de sprites 8×9 de 1536×1872: no es un vídeo ni un GIF.' },
+      { id: 'sprout', tab: 'Sprout', title: 'Sprout · demo-spritesheet-sprout.webp', hint: 'La mascota de demostración original, Sprout, también se reproduce directamente desde la hoja de sprites 8×9 de 1536×1872; cambia entre ambas mascotas cuando quieras.' }
+    ]
   },
   clients: {
     title: 'Funciona con tus clientes de agentes y backends de imágenes',

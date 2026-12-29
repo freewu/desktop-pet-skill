@@ -482,6 +482,43 @@ h1 {
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
+
+/* Pet switcher tabs (hero card + live demo) */
+.pet-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.pet-tabs-hero {
+  flex: 0 0 100%;
+  width: 100%;
+}
+.pet-tabs-demo { margin-bottom: 14px; }
+.pet-tab {
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.pet-tab:hover { color: var(--text); }
+.pet-tab.active {
+  background: var(--accent);
+  color: #06140d;
+}
+:root[data-theme="dark"] .pet-tab.active { color: #04110a; }
+
 .chip:hover { color: var(--text); border-color: var(--border-strong); }
 .chip.active {
   color: #06140d;
