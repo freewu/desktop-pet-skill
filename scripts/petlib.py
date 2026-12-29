@@ -232,9 +232,88 @@ def clean_alpha_islands(alpha: np.ndarray, min_pixels: int = 24, thresh: int = A
     return out
 
 
-def key_out_chroma(im: Image.Image, key_rgb, tol: float = 30.0, soft: float = 42.0,
-                   min_island: int = 24):
-    """Remove a flat chroma background with soft edge + colour decontamination."""
+KEY_TOL = 44.0       # RGB distance from the key treated as pure background
+KEY_SOFT = 120.0     # width of the alpha ramp (wide enough to cover edge blends)
+KEY_ALPHA_FLOOR = 0.04  # alpha below this is compression haze -> zero
+DESPILL_STRENGTH = 1.0  # 1.0 = fully clamp the key-dominant channel(s)
+
+
+def key_axes(key_rgb):
+    """Split the key's RGB channels into key-dominant ('high') and reference ('low').
+
+    Green key -> high=[G], low=[R,B]; magenta key -> high=[R,B], low=[G];
+    blue key -> high=[B], low=[R,G]; etc. Returns None for near-grey keys.
+    """
+    key = np.asarray(key_rgb, dtype=np.float32)
+    mx, mn = float(key.max()), float(key.min())
+    span = mx - mn
+    if span < 40.0:
+        return None
+    high = [i for i in range(3) if key[i] >= mn + 0.55 * span]
+    low = [i for i in range(3) if key[i] <= mn + 0.25 * span]
+    if high and low and not (set(high) & set(low)) and len(high) + len(low) == 3:
+        return high, low
+    if high and low and not (set(high) & set(low)):
+        # one channel sits in the middle: treat as one-side key using the extreme
+        c = int(np.argmax(key))
+        return [c], [i for i in range(3) if i != c]
+    return None
+
+
+def despill_colours(rgb: np.ndarray, key_rgb, strength: float = DESPILL_STRENGTH):
+    """Neutralise chroma-key colour spill in an RGB float array.
+
+    A pixel = a*fg + (1-a)*key, so residual background contamination always
+    pushes the pixel toward the key hue. For a green key that means G above
+    both R and B; clamping G to max(R, B) removes the green fringe while
+    leaving neutral / warm pixels untouched. For a magenta key both R and B
+    above G are pulled down together. Returns (clean_rgb, spilled_mask).
+    """
+    axes = key_axes(key_rgb)
+    out = rgb.copy()
+    spilled = np.zeros(rgb.shape[:2], dtype=bool)
+    if axes is None or strength <= 0.0:
+        return out, spilled
+    high, low = axes
+    if len(high) == 1:
+        c = high[0]
+        o1, o2 = low[0], low[1]
+        excess = rgb[..., c] - np.maximum(rgb[..., o1], rgb[..., o2])
+        spilled = excess > 1.0
+        out[..., c] = np.where(spilled, rgb[..., c] - excess * strength, rgb[..., c])
+    else:
+        l = low[0]
+        h1, h2 = high[0], high[1]
+        excess = np.minimum(rgb[..., h1], rgb[..., h2]) - rgb[..., l]
+        spilled = excess > 1.0
+        for h in (h1, h2):
+            out[..., h] = np.where(spilled, rgb[..., h] - excess * strength, rgb[..., h])
+    return np.clip(out, 0.0, 255.0), spilled
+
+
+def key_spill_mask(rgb: np.ndarray, key_rgb, threshold: float = 20.0) -> np.ndarray:
+    """Boolean mask of pixels whose colour is skewed toward the key hue."""
+    axes = key_axes(key_rgb)
+    if axes is None:
+        return np.zeros(rgb.shape[:2], dtype=bool)
+    high, low = axes
+    if len(high) == 1:
+        excess = rgb[..., high[0]] - np.maximum(rgb[..., low[0]], rgb[..., low[1]])
+    else:
+        excess = np.minimum(rgb[..., high[0]], rgb[..., high[1]]) - rgb[..., low[0]]
+    return excess > threshold
+
+
+def key_out_chroma(im: Image.Image, key_rgb, tol: float = KEY_TOL, soft: float = KEY_SOFT,
+                   min_island: int = 24, despill_strength: float = DESPILL_STRENGTH):
+    """Remove a flat chroma background: soft alpha, colour un-mixing, despill.
+
+    The alpha ramp is deliberately wide (KEY_TOL..KEY_TOL+KEY_SOFT) because
+    antialiased edge pixels are blends of foreground and key: with a narrow
+    ramp they stay fully opaque and keep their key tint (the classic green
+    fringe). After un-mixing the key contribution, any remaining key-hue
+    excess is clamped by `despill_colours`.
+    """
     rgba = np.asarray(im.convert("RGBA"), dtype=np.float32)
     rgb = rgba[..., :3]
     a0 = rgba[..., 3] / 255.0
@@ -243,9 +322,11 @@ def key_out_chroma(im: Image.Image, key_rgb, tol: float = 30.0, soft: float = 42
     dist_cheb = np.abs(rgb - key).max(axis=-1)
     d = np.minimum(dist, dist_cheb * 1.7)
     alpha = np.clip((d - tol) / max(soft, 1.0), 0.0, 1.0) * a0
+    alpha = np.where(alpha < KEY_ALPHA_FLOOR, 0.0, alpha)
     # pixel = a*fg + (1-a)*key  ->  fg = (pixel - (1-a)*key) / a
     safe = np.maximum(alpha, 1e-3)[..., None]
     fg = np.clip((rgb - (1.0 - alpha[..., None]) * key) / safe, 0.0, 255.0)
+    fg, spilled = despill_colours(fg, key_rgb, despill_strength)
     out = np.dstack([fg, alpha * 255.0])
     out[alpha <= 0.004] = 0.0
     out_u8 = np.clip(out.round(), 0, 255).astype(np.uint8)
@@ -254,12 +335,15 @@ def key_out_chroma(im: Image.Image, key_rgb, tol: float = 30.0, soft: float = 42
     k = max(1, min(h, w) // 40)
     patches = [out_u8[:k, :k, 3], out_u8[:k, -k:, 3], out_u8[-k:, :k, 3], out_u8[-k:, -k:, 3]]
     corner_opaque = float(np.mean([float((p > ALPHA_THRESHOLD).mean()) for p in patches]))
+    visible = out_u8[..., 3] > ALPHA_THRESHOLD
+    dispilled_visible = int((spilled & visible).sum())
     stats = {
         "mode": "chroma_key",
         "key_rgb": list(key_rgb),
         "transparent_fraction": round(float((out_u8[..., 3] < ALPHA_THRESHOLD).mean()), 4),
         "opaque_fraction": round(float((out_u8[..., 3] >= ALPHA_THRESHOLD).mean()), 4),
         "corner_opaque_fraction": round(corner_opaque, 4),
+        "despilled_fraction": round(float(dispilled_visible / max(int(visible.sum()), 1)), 4),
     }
     return Image.fromarray(out_u8, "RGBA"), stats
 

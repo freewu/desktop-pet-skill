@@ -13,12 +13,16 @@
 | 角色被裁切 | alpha bbox 不能触到格子边界（x=0/y=0/x=191/y=207） | fail |
 | 残留纯键色不透明像素 | > 1000 px | fail |
 | 残留半透明键色毛边 | > 1000 px fail；> 150 px warn | fail / warn |
+| 键色溢色（可见像素朝键色偏色，G−max(R,B) 或对应轴 > 20） | > 120 px/帧 fail；> 20 px warn | fail / warn |
+| 描边绿边 / 键色毛边（不透明边缘像素仍偏键色） | > 40 px/帧 fail；> 6 px warn | fail / warn |
 | 孤立杂点（< 24 px 的连通域累计像素） | > 24 px fail；> 0 warn | fail / warn |
 | 行内内容高度 / 宽度一致性 | 任一帧偏离中位数 > 45% | warn |
 | 行内水平中心漂移 | > 64 px | warn |
 | strip 排布校验（每列内容量 ≥ 20% 中位数；等分边界 ±0.6% 宽度的内容占比 ≤ 12%） | 不过 → 该行 fail（帧没铺满画幅宽度 / 挤在一起 / 跨格） | fail |
 
 画幅比例（如 3:1 宽幅 vs 理论 `帧数*192:208`）只记录在 `frames.json`，不单独判 fail；真正决定能否正确切帧的是上面的排布校验。
+
+抠图流程（`petlib.key_out_chroma`）：距离键色的软 alpha 渐变（宽渐变覆盖抗锯齿混合像素）→ 按 `pixel = a*fg + (1-a)*key` 反解前景色 → **despill 溢色抑制**（键色主通道被压回参考通道：绿键 `G = min(G, max(R,B))`，品红键同时压 R/B）→ 清孤立杂点。宽渐变 + despill 是消除描边「绿边 / 毛边」的关键：旧算法窄渐变会让混合像素保持不透明并保留键色偏色。
 
 抽帧阶段 fail（抠图失败、排布校验不过）会写入 `decoded/frames.json` 的 `status: "failed"`，`inspect_frames.py` 会把它作为该行 issue 带出。
 

@@ -24,6 +24,10 @@ COVERAGE_MIN = 0.02
 COVERAGE_MAX = 0.97
 CHROMA_WARN = 150
 CHROMA_FAIL = 1000
+SPILL_WARN = 20     # visible pixels tinted toward the key hue (after despill)
+SPILL_FAIL = 120
+EDGE_SPILL_WARN = 6  # opaque edge pixels still tinted toward the key hue (visible fringe)
+EDGE_SPILL_FAIL = 40
 SPECK_WARN = 0
 SPECK_FAIL = 24
 
@@ -94,6 +98,30 @@ def inspect_frame(path: Path, key_rgb) -> dict:
         res["issues"].append(f"{chroma_px} semi-transparent chroma fringe pixels")
     elif chroma_px > CHROMA_WARN:
         res["warnings"].append(f"{chroma_px} semi-transparent chroma fringe pixels")
+
+    # Key-hue spill: pixels noticeably tinted toward the chroma key even when
+    # they no longer match the exact key colour (the classic green halo around
+    # an anti-aliased outline). Edge spill = opaque pixels next to transparency,
+    # which is where a visible fringe shows up.
+    visible = alpha > P.ALPHA_THRESHOLD
+    spill = P.key_spill_mask(rgb, key_rgb, threshold=20.0) & visible
+    transparent = (~visible).astype(np.int32)
+    pad = np.pad(transparent, 1, constant_values=1)
+    near_transparent = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:]
+                        + pad[:-2, :-2] + pad[:-2, 2:] + pad[2:, :-2] + pad[2:, 2:]) > 0
+    edge_spill = spill & near_transparent & (alpha >= 250)
+    spill_px = int(spill.sum())
+    edge_spill_px = int(edge_spill.sum())
+    res["spill_pixels"] = spill_px
+    res["edge_spill_pixels"] = edge_spill_px
+    if spill_px > SPILL_FAIL:
+        res["issues"].append(f"{spill_px} key-coloured (spill) pixels")
+    elif spill_px > SPILL_WARN:
+        res["warnings"].append(f"{spill_px} key-coloured (spill) pixels")
+    if edge_spill_px > EDGE_SPILL_FAIL:
+        res["issues"].append(f"{edge_spill_px} opaque edge pixels tinted by the chroma key (fringe)")
+    elif edge_spill_px > EDGE_SPILL_WARN:
+        res["warnings"].append(f"{edge_spill_px} opaque edge pixels tinted by the chroma key (fringe)")
 
     sizes = island_sizes(alpha)
     specks = [s for s in sizes if s < 24]

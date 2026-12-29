@@ -13,6 +13,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 
 ### Changed
 - `scripts/image_config.py`: `set` now also accepts `--access-key` and config files use `access_key` as an api-key alias.
+- `scripts/petlib.py` chroma keying: wider soft-alpha ramp (`KEY_TOL=44`, `KEY_SOFT=120`, low-alpha haze floor) plus new `despill_colours()` / `key_spill_mask()` that clamp the key-dominant channel(s) back to the reference channels (green key: `G <= max(R,B)`; magenta key: pull R/B down together); un-mixed foreground is despilled after alpha extraction. Eliminates the green fringe / halo left on anti-aliased opaque outline pixels (measured on a sample run: visible green-tinted pixels 6.0% → 0.02%, green-tinted opaque edge pixels 16.8% → 0.0%).
+- `scripts/inspect_frames.py`: new QA gates for key-hue spill (`spill_pixels`, `edge_spill_pixels`) with `SPILL_WARN/FAIL` and `EDGE_SPILL_WARN/FAIL` thresholds.
+- `references/qa-rubric.md`, `references/pet-contract.md`, `SKILL.md`: document the despill step and the new spill/fringe QA gates.
+
+### Fixed
+- Green/chroma-coloured fringe around character outlines after background removal: opaque edge pixels that were partial blends with the key colour kept their key tint because they fell outside the old narrow soft-alpha band; they are now un-mixed, despilled, and gated by QA.
 
 ## [1.0.0] - 2026-07-07
 
