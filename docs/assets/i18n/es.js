@@ -35,10 +35,10 @@ window.HATCH_I18N['es'] = {
       { value: '192×208', label: 'tamaño de celda' },
       { value: 'WebP', label: 'RGBA transparente' }
     ],
-    cardTitle: 'sprout · demo-spritesheet.webp',
+    cardTitle: 'Zhao Yining · demo-spritesheet.webp',
     actionsLabel: 'Cambiar acción de demostración',
     tryLabel: 'Prueba una acción',
-    visualHint: 'La mascota de demostración, Sprout, se reproduce directamente desde una hoja de sprites 8×9 de 1536×1872: no es un vídeo ni un GIF.'
+    visualHint: 'La mascota de demostración, Zhao Yining, se reproduce directamente desde una hoja de sprites 8×9 de 1536×1872: no es un vídeo ni un GIF.'
   },
   clients: {
     title: 'Funciona con tus clientes de agentes y backends de imágenes',
@@ -145,7 +145,7 @@ window.HATCH_I18N['es'] = {
         tag: 'STEP 03',
         title: 'Describe tu mascota',
         desc: 'Usa /skill:hatch-pet en Pi Agent o describe la mascota con lenguaje natural en WorkBuddy. Puedes adjuntar una imagen de referencia.',
-        code: '/skill:hatch-pet un pequeño dinosaurio programador verde con gafas protectoras, llamado Sprout',
+        code: '/skill:hatch-pet una belleza clásica china con peinado alto y horquillas doradas, hanfu crema y dorado con cuello de piel blanca, llamada Zhao Yining',
         lang: 'text'
       }
     ],

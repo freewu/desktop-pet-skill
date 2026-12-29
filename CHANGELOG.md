@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 - `/hatch-config` Pi slash command (`prompts/hatch-config.md`): configure `provider` / `model` / `access_key` (plus `base_url`, `edit_model`, `quality`, `timeout`) with `key=value` arguments, or run `show` / `test [--live]` / `clear`.
 - `scripts/hatch_config.py`: key=value front-end over `scripts/image_config.py` (aliases `access_key` / `api_key` / `key`, standard `--provider` / `--model` / `--access-key` flags, `--config`, `--from`, `test` after set); never prints the raw key.
 - One-line agent self-install prompt `安装 skill https://github.com/freewu/desktop-pet-skill` documented in all three READMEs and as a copyable Agent Install card in the website quickstart.
+- Website live demo mascot switched to **赵宜宁** (`zhaoyining` spritesheet, 57 frames / 1536×1872); demo card title, visual hint, quickstart example prompt and terminal output path updated across all 5 languages.
 - Official static project website under `docs/` (no build step): 5 languages (`zh-CN`, `zh-TW`, `en`, `ja`, `es`), light / dark themes with persistent toggle, responsive layout, live 8×9 sprite-sheet demo (`docs/assets/demo-spritesheet.webp`, 9 rows / 57 frames), pipeline, QA, quickstart and FAQ sections; preview locally with `just website [port]` (`justfile` recipe serves `docs/` on port 8000 by default).
 
 ### Changed

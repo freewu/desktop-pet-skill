@@ -35,10 +35,10 @@ window.HATCH_I18N['en'] = {
       { value: '192×208', label: 'cell size' },
       { value: 'WebP', label: 'RGBA transparent' }
     ],
-    cardTitle: 'sprout · demo-spritesheet.webp',
+    cardTitle: 'Zhao Yining · demo-spritesheet.webp',
     actionsLabel: 'Switch demo action',
     tryLabel: 'Try an action',
-    visualHint: 'The demo mascot Sprout plays straight from a real 1536×1872 8×9 sprite sheet — no video or GIF involved.'
+    visualHint: 'The demo mascot Zhao Yining plays straight from a real 1536×1872 8×9 sprite sheet — no video or GIF involved.'
   },
   clients: {
     title: 'Works with the agent clients and image backends you already use',
@@ -145,7 +145,7 @@ window.HATCH_I18N['en'] = {
         tag: 'STEP 03',
         title: 'Describe your pet',
         desc: 'Use /skill:hatch-pet in Pi Agent, or just describe the pet naturally in WorkBuddy. An optional reference image can be attached.',
-        code: '/skill:hatch-pet a small green dinosaur programmer wearing goggles, named Sprout',
+        code: '/skill:hatch-pet a classical Chinese beauty with an updo and golden hairpins in a cream-and-gold hanfu, named Zhao Yining',
         lang: 'text'
       }
     ],

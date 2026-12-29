@@ -35,10 +35,10 @@ window.HATCH_I18N['ja'] = {
       { value: '192×208', label: 'セルサイズ' },
       { value: 'WebP', label: '透過 RGBA' }
     ],
-    cardTitle: 'sprout · demo-spritesheet.webp',
+    cardTitle: '趙宜寧 · demo-spritesheet.webp',
     actionsLabel: 'デモアクションを切り替え',
     tryLabel: 'アクションを試す',
-    visualHint: 'デモキャラクター Sprout は 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生しています。動画や GIF ではありません。'
+    visualHint: 'デモキャラクター趙宜寧は 1536×1872 の 8×9 スプライトシートを直接読み込み、フレームごとに再生しています。動画や GIF ではありません。'
   },
   clients: {
     title: 'いつものエージェントクライアントと画像バックエンドに対応',
@@ -145,7 +145,7 @@ window.HATCH_I18N['ja'] = {
         tag: 'STEP 03',
         title: 'ペットを説明する',
         desc: 'Pi Agent では /skill:hatch-pet、WorkBuddy では自然な言葉で説明するだけ。参考画像の添付も可能です。',
-        code: '/skill:hatch-pet 緑色の小さな恐竜のプログラマー、ゴーグルを着けていて名前は Sprout',
+        code: '/skill:hatch-pet 黒髪の高い髷と金の歩揺、クリーム色と淡い金色の漢服に白い毛皮の襟を合わせた古風な佳人、名前は趙宜寧',
         lang: 'text'
       }
     ],

@@ -35,10 +35,10 @@ window.HATCH_I18N['zh-CN'] = {
       { value: '192×208', label: '单元格' },
       { value: 'WebP', label: '透明 RGBA' }
     ],
-    cardTitle: 'sprout · demo-spritesheet.webp',
+    cardTitle: '赵宜宁 · demo-spritesheet.webp',
     actionsLabel: '切换演示动作',
     tryLabel: '试玩动作',
-    visualHint: '演示角色 Sprout 直接读取 1536×1872 的 8×9 精灵表逐帧播放，不是视频或 GIF。'
+    visualHint: '演示角色赵宜宁直接读取 1536×1872 的 8×9 精灵表逐帧播放，不是视频或 GIF。'
   },
   clients: {
     title: '适配你正在用的 Agent 客户端与图像后端',
@@ -145,7 +145,7 @@ window.HATCH_I18N['zh-CN'] = {
         tag: 'STEP 03',
         title: '描述你的宠物',
         desc: '在 Pi Agent 用 /skill:hatch-pet，在 WorkBuddy 直接自然语言描述即可，可附参考图。',
-        code: '/skill:hatch-pet 一只绿色的小恐龙程序员，戴护目镜，名叫 Sprout',
+        code: '/skill:hatch-pet 一位古风佳人，乌发高髻配金色步摇，身穿米白淡金汉服与白狐毛领，名叫赵宜宁',
         lang: 'text'
       }
     ],

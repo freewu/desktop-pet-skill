@@ -35,10 +35,10 @@ window.HATCH_I18N['zh-TW'] = {
       { value: '192×208', label: '儲存格' },
       { value: 'WebP', label: '透明 RGBA' }
     ],
-    cardTitle: 'sprout · demo-spritesheet.webp',
+    cardTitle: '趙宜寧 · demo-spritesheet.webp',
     actionsLabel: '切換示範動作',
     tryLabel: '試玩動作',
-    visualHint: '示範角色 Sprout 直接讀取 1536×1872 的 8×9 精靈表逐幀播放，不是影片或 GIF。'
+    visualHint: '示範角色趙宜寧直接讀取 1536×1872 的 8×9 精靈表逐幀播放，不是影片或 GIF。'
   },
   clients: {
     title: '適配你正在使用的 Agent 用戶端與圖像後端',
@@ -145,7 +145,7 @@ window.HATCH_I18N['zh-TW'] = {
         tag: 'STEP 03',
         title: '描述你的寵物',
         desc: '在 Pi Agent 用 /skill:hatch-pet，在 WorkBuddy 直接自然語言描述即可，可附參考圖。',
-        code: '/skill:hatch-pet 一隻綠色的小恐龍程式設計師，戴護目鏡，名叫 Sprout',
+        code: '/skill:hatch-pet 一位古風佳人，烏髮高髻配金色步搖，身穿米白淡金漢服與白狐毛領，名叫趙宜寧',
         lang: 'text'
       }
     ],

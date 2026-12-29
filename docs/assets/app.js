@@ -127,7 +127,7 @@
 
   // Shared spritesheet image (actual demo asset, 1536x1872, 8x9 cells).
   var sheetImage = new Image();
-  sheetImage.src = 'assets/demo-spritesheet.webp';
+  sheetImage.src = 'assets/demo-spritesheet.webp?v=zhaoyining';
 
   function createPlayer(canvas, initialRow, opts) {
     opts = opts || {};
