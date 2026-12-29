@@ -21,13 +21,15 @@ Image generation is delegated to your image tool (Pi's `imagine`, WorkBuddy's bu
 Copy the prompt below into **Pi Agent** or **Workbuddy**:
 
 ```text
-Install the skill "hatch-pet" from https://github.com/freewu/desktop-pet-skill
+Install the skill https://github.com/freewu/desktop-pet-skill
+```
+
+Your agent will:
 1. Clone the repo into ~/.pi/agent/skills/hatch-pet (Pi Agent) or ~/.workbuddy/skills/hatch-pet (WorkBuddy). If the repo already exists, pull instead. If the repo is already checked out locally, run: python3 scripts/install_skill.py --target auto
 2. Verify <skills-dir>/hatch-pet/SKILL.md exists and that each script under scripts/ is present.
 3. Check Python 3.11+ with Pillow and numpy installed; install them if missing.
 4. For Pi Agent, copy <skills-dir>/hatch-pet/prompts/hatch-config.md into ~/.pi/agent/prompts/ so the /hatch-config slash command is available.
 5. Report the final path and how to invoke the skill.
-```
 
 ### Option B — one-command installer (from a local checkout)
 

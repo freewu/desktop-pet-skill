@@ -122,6 +122,10 @@ window.HATCH_I18N['en'] = {
     eyebrow: 'QUICKSTART',
     title: 'Hatch your first pet in three steps',
     desc: 'Supports Pi Agent, WorkBuddy, and any Agent Skills client. Use your client’s built-in image tool as the image backend, or configure a compatible endpoint.',
+    agentTag: 'AGENT INSTALL',
+    agentTitle: 'Let your agent install it',
+    agentDesc: 'Paste this prompt into Pi Agent or WorkBuddy. Your agent will clone the repo, verify the scripts and dependencies, and report how to invoke the skill.',
+    agentPrompt: 'Install the skill https://github.com/freewu/desktop-pet-skill',
     steps: [
       {
         tag: 'STEP 01',

@@ -18,16 +18,18 @@
 
 ### 方式一：讓 Agent 幫你安裝（推薦）
 
-把下面這段指令貼給 **Pi Agent** 或 **Workbuddy**：
+把下面這句指令貼給 **Pi Agent** 或 **Workbuddy**：
 
 ```text
-請安裝 skill「hatch-pet」：https://github.com/freewu/desktop-pet-skill
+安裝 skill https://github.com/freewu/desktop-pet-skill
+```
+
+Agent 會自動完成：
 1. 將倉庫 clone 到 ~/.pi/agent/skills/hatch-pet（Pi Agent）或 ~/.workbuddy/skills/hatch-pet（WorkBuddy）；若已存在則改為 pull。如果本機已有倉庫檢出，直接執行：python3 scripts/install_skill.py --target auto
 2. 確認 <skills-dir>/hatch-pet/SKILL.md 存在，且 scripts/ 下腳本齊全。
 3. 檢查 Python 3.11+ 與 Pillow、numpy 是否已安裝，缺少則安裝。
 4. 若目標是 Pi Agent，把 <skills-dir>/hatch-pet/prompts/hatch-config.md 複製到 ~/.pi/agent/prompts/，以啟用 /hatch-config 斜線指令。
 5. 回報最終路徑以及如何呼叫該 skill。
-```
 
 ### 方式二：一鍵安裝（在本地倉庫檢出中執行）
 

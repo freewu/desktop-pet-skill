@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); versions follow 
 - `scripts/install_skill.py`: install/update `hatch-pet` for Pi Agent / WorkBuddy / CodeBuddy / generic Agent Skills clients (`--target auto|all|pi|workbuddy|codebuddy|agents`, `--mode copy|link|clone`, `--dest`, `--dry-run`, `--check`, `--json`); copies `prompts/hatch-config.md` for Pi and verifies Python + Pillow + numpy.
 - `/hatch-config` Pi slash command (`prompts/hatch-config.md`): configure `provider` / `model` / `access_key` (plus `base_url`, `edit_model`, `quality`, `timeout`) with `key=value` arguments, or run `show` / `test [--live]` / `clear`.
 - `scripts/hatch_config.py`: key=value front-end over `scripts/image_config.py` (aliases `access_key` / `api_key` / `key`, standard `--provider` / `--model` / `--access-key` flags, `--config`, `--from`, `test` after set); never prints the raw key.
+- One-line agent self-install prompt `安装 skill https://github.com/freewu/desktop-pet-skill` documented in all three READMEs and as a copyable Agent Install card in the website quickstart.
 - Official static project website under `docs/` (no build step): 5 languages (`zh-CN`, `zh-TW`, `en`, `ja`, `es`), light / dark themes with persistent toggle, responsive layout, live 8×9 sprite-sheet demo (`docs/assets/demo-spritesheet.webp`, 9 rows / 57 frames), pipeline, QA, quickstart and FAQ sections; preview locally with `just website [port]` (`justfile` recipe serves `docs/` on port 8000 by default).
 
 ### Changed

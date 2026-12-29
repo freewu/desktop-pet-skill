@@ -956,6 +956,26 @@ h1 {
 
 /* ---------- Quickstart ---------- */
 
+.agent-install {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.agent-install-copy { min-width: 0; }
+.agent-install-copy h3 { margin: 8px 0 7px; font-size: 1.12rem; letter-spacing: -0.02em; }
+.agent-install-copy p { margin: 0; font-size: 0.89rem; line-height: 1.65; color: var(--muted); }
+.agent-install-code { margin-top: 0; }
+.code-block.agent-install-code pre { padding-right: 64px; }
+.code-block.agent-install-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .steps-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1131,6 +1151,7 @@ h1 {
 @media (max-width: 1000px) {
   .hero-grid { gap: 36px; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agent-install { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   .steps-grid { grid-template-columns: minmax(0, 1fr); }
   .client-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pipeline-layout { grid-template-columns: minmax(0, 1fr); }

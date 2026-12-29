@@ -122,6 +122,10 @@ window.HATCH_I18N['zh-CN'] = {
     eyebrow: 'QUICKSTART',
     title: '三步孵化你的第一只宠物',
     desc: '支持 Pi Agent、WorkBuddy 与任意 Agent Skills 客户端；图像后端可用客户端自带工具，也可以配置兼容端点。',
+    agentTag: 'AGENT INSTALL',
+    agentTitle: '让 Agent 自己安装',
+    agentDesc: '把下面这句指令直接发给 Pi Agent 或 WorkBuddy，它会自动克隆仓库、校验脚本与依赖，并汇报如何使用。',
+    agentPrompt: '安装 skill https://github.com/freewu/desktop-pet-skill',
     steps: [
       {
         tag: 'STEP 01',
