@@ -46,12 +46,13 @@ WorkBuddy 不提供 Pi 的 `/hatch-config` 斜杠指令，Agent 直接运行 `py
 python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # 需要 Pillow + numpy
 ```
 
-图像生成后端（二选一，脚本本身不调任何图像 API 时交 `record_imagegen_result.py`；否则由 `run_imagegen.py` 按配置驱动下方两种 provider）：
+图像生成后端（二选一，脚本本身不调任何图像 API 时交 `record_imagegen_result.py`；否则由 `run_imagegen.py` 按配置驱动下方三种 provider）：
 
 1. 客户端自带的图像工具（Pi 的 `imagine` 扩展；WorkBuddy 的 `ImageGen` / `ImageEdit` 内置工具；或任何可用的图像生成工具/脚本），生成后交 `record_imagegen_result.py` 登记。WorkBuddy 中每次出图后把结果保存到本地文件（如 `$RUN/out/base.png`）再登记；
 2. `run_imagegen.py` 批量驱动，按 `image-config` 里的 `provider` 自动分派：
    - `openai`（默认）：`relay-imagegen` CLI，读取项目配置 / `~/.hatch-pet/image-config.json` 里的 `api_key` / `base_url` / `model`，也兼容 Codex config/auth、cc-switch，**不需要环境变量**；
-   - `volcengine`：火山方舟 Ark Seedream / SeedEdit 生图（本 skill 自带 `volc_imagegen.py`，调 `POST <base_url>/images/generations`，同样只读配置文件）。
+   - `volcengine`：火山方舟 Ark Seedream / SeedEdit 生图（本 skill 自带 `volc_imagegen.py`，调 `POST <base_url>/images/generations`，同样只读配置文件）；
+   - `aliyun`：阿里云百炼 / DashScope 生图（本 skill 自带 `aliyun_imagegen.py`，支持千问 Qwen-Image `qwen-image-3.0-pro` / `qwen-image-3.0` / `qwen-image-2.1-*` / `qwen-image-2.0*` 与万象 Wan `wan2.7-image-pro` / `wan2.7-image` / `wan2.6-t2i` / `wan2.5-t2i-preview` / `wan2.2-t2i-*` / `wan2.1-t2i-*` / `wanx-v1`；默认 `base_url=https://dashscope.aliyuncs.com/api/v1`，也支持业务空间专属域名 `https://{WorkspaceId}.{region}.maas.aliyuncs.com/api/v1`，只读配置文件）。
 
 下文 `$S` 指本 skill 的 `scripts/` 绝对路径，`$RUN` 指本次 run 目录。
 
@@ -64,6 +65,8 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # �
 ```text
 /hatch-config                                       # 显示当前配置（key 脱敏）
 /hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>
+/hatch-config provider=aliyun model=wan2.7-image access_key=<DASHSCOPE_API_KEY> base_url=https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1
 /hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
 /hatch-config test                                  # 鉴权探测（不出图、不计费）
 /hatch-config test --live                           # 额外真出 1 张测试图（会计费）
@@ -73,7 +76,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"   # �
 - 键值语法：`provider=` / `model=` / `access_key=`（也接受 `api_key=` / `key=`）/ `base_url=` / `edit_model=` / `quality=` / `timeout=`；只写部分键即为部分更新。
 - 等价命令行（也可以用标准 `--provider` / `--api-key` / `--access-key` / `--model` 等 flag）：
   `python3 $S/hatch_config.py provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>`
-- 未传 `model` 时沿用已有值；`provider` 切换为 `volcengine` 会自动使用 Ark 默认 `base_url` 与默认模型。
+- 未传 `model` 时沿用已有值；`provider` 切换为 `volcengine` / `aliyun` 会自动使用对应默认 `base_url` 与默认模型。`provider` 也接受别名：`aliyun` / `dashscope` / `bailian` / `百炼` / `阿里云` / `通义` / `qwen` / `千问` / `wan` / `万象` / `万相` 都映射到 `aliyun`；`aliyun` 的模型简写：`qwen` → `qwen-image-3.0`、`wan` → `wan2.7-image`、`wanx` → `wan2.6-t2i`。
 
 也能直接使用 `image_config.py`：
 
@@ -89,14 +92,24 @@ python3 $S/image_config.py set --provider volcengine --api-key <ARK_API_KEY>
 python3 $S/image_config.py set --provider volcengine --api-key <KEY> \
     --model doubao-seedream-4-0-250828 --edit-model doubao-seededit-3-0-i2i-250628
 
+# 阿里云百炼（千问 Qwen-Image / 万象 Wan 文生图）
+python3 $S/image_config.py set --provider aliyun --api-key <DASHSCOPE_API_KEY>
+# → base_url 默认 https://dashscope.aliyuncs.com/api/v1
+# → model 默认 qwen-image-3.0；可加 --model wan2.7-image / wan2.6-t2i / wan2.5-t2i-preview 等
+# 业务空间专属域名（推荐）与地域 API Key 需匹配：
+python3 $S/image_config.py set --provider aliyun --api-key <KEY> \
+    --base-url https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1 --model qwen-image-3.0
+
 python3 $S/image_config.py show          # 当前生效配置（key 脱敏）+ 来源；--json 可机读
-python3 $S/image_config.py test          # openai: GET <base_url>/models；volcengine: 用一个假模型名 POST 探测鉴权（不出图、不计费）
-python3 $S/image_config.py test --live   # 额外真实出 1 张测试图（openai 1024x1024 / volcengine 1280x1280）
+python3 $S/image_config.py test          # openai: GET <base_url>/models；volcengine/aliyun: 用一个假模型名 POST 探测鉴权（不出图、不计费）
+python3 $S/image_config.py test --live   # 额外真实出 1 张测试图（openai/aliyun 1024x1024 / volcengine 及 wan2.5/2.6 为 1280x1280）
 python3 $S/image_config.py clear         # 删除 ~/.hatch-pet/image-config.json
 ```
 
-- `provider` 未显式给出时：`base_url` 命中 `volces.com` / `volcengine` 会自动判为 `volcengine`，否则 `openai`；`--provider` 切换时会把 `base_url` / `model` 重置为新 provider 的默认值。
+- `provider` 未显式给出时：`base_url` 命中 `dashscope` / `aliyuncs.com` / `maas.aliyun` / `bailian` 或模型名是 `qwen-image*` / `wan*` / `wanx*` / `z-image*` 会自动判为 `aliyun`；`base_url` 命中 `volces.com` / `volcengine` / `ark.cn-` 判为 `volcengine`；其余 `openai`；`--provider` 切换时会把 `base_url` / `model` 重置为新 provider 的默认值。
 - 火山方舟尺寸约束：宽高均在 1280–4096 之间、比例 ≤ 3:1，因此 `run_imagegen.py` 对 volcengine 自动使用 base `1280x1280`、行条带最大 `3600x1280`（受 1280 最小边、3:1 比例与 4624220 像素面积上限共同约束）；行任务的参考图（base + guide）放入请求的 `image` 字段，模型优先取 `edit_model`。
+- 阿里云百炼协议与尺寸：同步模型（千问 `qwen-image-*`、`wan2.6-t2i`、`wan2.7-*`）走 `POST <base_url>/services/aigc/multimodal-generation/generation`（DashScope 尺寸格式 `宽*高`，参考图以 data URI 放入 `input.messages[].content[]`）；`wan2.5` 及更早与 `wanx-*` 走异步 `POST /services/aigc/text2image/image-synthesis`（带 `X-DashScope-Async: enable`，再轮询 `GET /tasks/{task_id}`），纯文生图、不接受参考图（`run_imagegen.py` 会给出告警并忽略参考图；需要图生图请换 `qwen-image-2.1+` / `qwen-image-3.x` / `wan2.7-*`，或设置 `edit_model` 为支持参考图的模型）。`run_imagegen.py` 默认尺寸：`qwen-image-*` 与 `wan2.7-*` base `1024x1024` / 行 `3072x1024`；`wan2.5`/`wan2.6` base `1280x1280` / 行 `2400x800`；`wan2.2`/`wan2.1`/`wanx-*` base `1024x1024` / 行 `1440x512`。
+- 阿里云 Key 与地域：不同地域（北京 / 新加坡等）的 API Key 与 `base_url` 不可混用；默认 `https://dashscope.aliyuncs.com/api/v1` 为北京旧域名，仍可用。`base_url` 传 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com` 或 `.../compatible-mode/v1` 时会自动规范化为 `.../api/v1`。`api_key` 同时识别 `DASHSCOPE_API_KEY` / `dashscope_api_key` 等字段导入。
 - `run_imagegen.py` 在未显式传 `--config` / `--from-codex` / `--from-ccswitch` 时**会自动使用** `~/.hatch-pet/image-config.json`（或 `HATCH_PET_IMAGEGEN_CONFIG` 指向的文件）；`show`/`test` 的发现顺序：`--config` → 环境变量 → `~/.hatch-pet/image-config.json` → 当前目录 `photo/api_key.json`、`.secrets/{image_api,relay_imagegen,image_config,config}.json` → relay skill 私有配置 → relay 全局配置 → Codex config.toml/auth.json（会提示其对话网关未必支持图像模型）。
 
 ## 工作流

@@ -142,8 +142,8 @@ window.HATCH_I18N['ja'] = {
       {
         tag: 'STEP 02',
         title: '画像バックエンドを設定（任意）',
-        desc: 'クライアントに imagine / ImageGen / ImageEdit があれば不要です。それ以外は /hatch-config または image_config.py で OpenAI 互換 / Volcengine Ark エンドポイントを保存します。',
-        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>',
+        desc: 'クライアントに imagine / ImageGen / ImageEdit があれば不要です。それ以外は /hatch-config または image_config.py で OpenAI 互換 / Volcengine Ark / Alibaba Cloud Model Studio（Qwen-Image / Wan）エンドポイントを保存します。',
+        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>\n# または: /hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>',
         lang: 'text'
       },
       {

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Generate pending pet jobs through an existing image generator and record them.
 
-This helper drives one of two backends and then registers each output with
+This helper drives one of three backends and then registers each output with
 `record_imagegen_result.py`:
 
   * openai (default) - the `relay-imagegen` CLI, which reads credentials from a
     project config file, the Codex config/auth, or cc-switch (no env vars).
   * volcengine - Volcengine Ark Seedream/SeedEdit via `volc_imagegen.py`,
     configured with `image_config.py set --provider volcengine`.
+  * aliyun - Alibaba Cloud Model Studio / DashScope via `aliyun_imagegen.py`
+    (千问 Qwen-Image and 万象 Wan models), configured with
+    `image_config.py set --provider aliyun`.
 
 The backend is chosen by the config written by `image_config.py set`
-(`"provider": "openai" | "volcengine"`; inferred from the base_url otherwise).
+(`"provider": "openai" | "volcengine" | "aliyun"`; inferred from the base_url otherwise).
 
 If you already have another image tool in the harness, skip this script: save
 the image and call `record_imagegen_result.py` yourself.
@@ -26,6 +29,10 @@ Provider notes:
   * volcengine: row strips default to up to 3600x1280 (Seedream min edge
     1280, max edge 4096, ratio <= 3:1 and area <= 4624220 px), base
     1280x1280.
+  * aliyun: sizes follow each model's documented limits (see aliyun_sizes):
+      - qwen-image-* / wan2.7-*: base 1024x1024, row 3072x1024
+      - wan2.5/2.6: base 1280x1280, row 2400x800 (area in 1280^2..1440^2)
+      - wan2.2/2.1/wanx-*: base 1024x1024, row 1440x512 (side 512..1440)
 """
 from __future__ import annotations
 
@@ -88,6 +95,20 @@ VOLC_ROW_MAX_W = 3840
 VOLC_MAX_AREA = 4624220  # Ark Seedream rejects requests with area above this (e.g. 3840x1280)
 VOLC_BASE_SIZE = "1280x1280"
 OPENAI_BASE_SIZE = "1024x1024"
+ALIYUN_BASE_SIZE = "1024x1024"
+
+
+def aliyun_sizes(model: str | None) -> tuple[str, str]:
+    """(base, row) default canvas sizes honoring DashScope per-model limits."""
+    m = (model or "").lower()
+    if m.startswith(("wan2.6", "wan2.5")):
+        # total pixels 1280*1280..1440*1440, aspect <= 4:1 -> 2400x800 is 3:1
+        return "1280x1280", "2400x800"
+    if m.startswith(("wan2.2", "wan2.1", "wanx")):
+        # edge length 512..1440 -> widest 3:1-ish canvas is 1440x512
+        return "1024x1024", "1440x512"
+    # qwen-image-* (512^2..2048^2, ratio <= 8:1) and wan2.7 (768^2..4096^2)
+    return ALIYUN_BASE_SIZE, "3072x1024"
 
 
 def detect_provider(args) -> tuple[str, dict | None, str | None]:
@@ -101,7 +122,7 @@ def detect_provider(args) -> tuple[str, dict | None, str | None]:
     if not cfg:
         return "openai", None, None
     provider = cfg.get("provider") or "openai"
-    if provider not in ("openai", "volcengine"):
+    if provider not in ("openai", "volcengine", "aliyun"):
         provider = "openai"
     return provider, cfg, cfg_path
 
@@ -169,7 +190,7 @@ def main(argv=None) -> int:
     ap.add_argument("--ccswitch-db", default=None)
     ap.add_argument("--model", default=None)
     ap.add_argument("--size", default=None, help="override output size for row strips, e.g. 3072x1024")
-    ap.add_argument("--base-size", default=None, help="base image size (default 1024x1024 openai / 1280x1280 volcengine)")
+    ap.add_argument("--base-size", default=None, help="base image size (default 1024x1024 openai/aliyun / 1280x1280 volcengine)")
     ap.add_argument("--quality", default="high")
     ap.add_argument("--timeout", type=int, default=600)
     ap.add_argument("--no-guides", action="store_true", help="do not pass guides/<job>.png as a reference image")
@@ -192,9 +213,15 @@ def main(argv=None) -> int:
     provider, pcfg, pcfg_path = detect_provider(args)
     relay = None
     volc_script = HERE / "volc_imagegen.py"
+    aliyun_script = HERE / "aliyun_imagegen.py"
     if provider == "volcengine":
         if not volc_script.exists():
             print(json.dumps({"ok": False, "error": f"volc_imagegen.py missing: {volc_script}"},
+                             ensure_ascii=False, indent=2))
+            return 1
+    elif provider == "aliyun":
+        if not aliyun_script.exists():
+            print(json.dumps({"ok": False, "error": f"aliyun_imagegen.py missing: {aliyun_script}"},
                              ensure_ascii=False, indent=2))
             return 1
     else:
@@ -240,8 +267,15 @@ def main(argv=None) -> int:
             ok_all = False
             continue
 
+        aliyun_model = args.model or (pcfg or {}).get("model") or (pcfg or {}).get("edit_model")
+        aliyun_base_default, aliyun_row_default = aliyun_sizes(aliyun_model)
         if job["kind"] == "base":
-            default_base = VOLC_BASE_SIZE if provider == "volcengine" else OPENAI_BASE_SIZE
+            if provider == "volcengine":
+                default_base = VOLC_BASE_SIZE
+            elif provider == "aliyun":
+                default_base = aliyun_base_default
+            else:
+                default_base = OPENAI_BASE_SIZE
             size = args.size or args.base_size or default_base
         else:
             if not (run_dir / "imagegen" / "base.png").exists() and not args.dry_run:
@@ -253,13 +287,20 @@ def main(argv=None) -> int:
                 size = args.size or row_canvas_size(job["frames"], height=VOLC_ROW_HEIGHT,
                                                     min_w=VOLC_ROW_MIN_W, max_w=VOLC_ROW_MAX_W,
                                                     max_area=VOLC_MAX_AREA)
+            elif provider == "aliyun":
+                size = args.size or aliyun_row_default
             else:
                 size = args.size or row_canvas_size(job["frames"])
 
         images = choose_images(run_dir, job, args)
         mode = "edit" if images else "generate"
         out_path = raw_dir / f"{jid}.png"
-        note = "volc-imagegen" if provider == "volcengine" else "relay-imagegen"
+        if provider == "volcengine":
+            note = "volc-imagegen"
+        elif provider == "aliyun":
+            note = "aliyun-imagegen"
+        else:
+            note = "relay-imagegen"
         if provider == "volcengine":
             cfg_path_for_volc = str(pcfg_path or args.config)
             gen_cmd = [
@@ -272,6 +313,19 @@ def main(argv=None) -> int:
             ]
             if args.model:
                 gen_cmd += ["--model", args.model, "--edit-model", args.model]
+            for img in images:
+                gen_cmd += ["--image", str(img)]
+        elif provider == "aliyun":
+            gen_cmd = [
+                sys.executable, str(aliyun_script), "generate",
+                "--config", str(pcfg_path or args.config),
+                "--prompt-file", str(prompt_path),
+                "--size", size,
+                "--out", str(out_path),
+                "--timeout", str(args.timeout),
+            ]
+            if args.model:
+                gen_cmd += ["--model", args.model]
             for img in images:
                 gen_cmd += ["--image", str(img)]
         else:
@@ -302,6 +356,8 @@ def main(argv=None) -> int:
         if args.dry_run:
             if provider == "volcengine":
                 entry["volc_cmd"] = gen_cmd
+            elif provider == "aliyun":
+                entry["aliyun_cmd"] = gen_cmd
             else:
                 entry["relay_cmd"] = gen_cmd
             entry["cmd"] = gen_cmd

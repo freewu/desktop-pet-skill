@@ -85,7 +85,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 - Pillow、numpy
 - 圖像生成後端（二選一）：
   - 用戶端圖像工具——Pi 的 `imagine` 擴充，或 WorkBuddy 內建 `ImageGen` / `ImageEdit`——每張出圖用 `record_imagegen_result.py` 登記；
-  - 設定好的端點：`/hatch-config provider=... model=... access_key=...`（或 `python3 scripts/image_config.py set --provider openai|volcengine ...`）
+  - 設定好的端點：`/hatch-config provider=... model=... access_key=...`（或 `python3 scripts/image_config.py set --provider openai|volcengine|aliyun ...`）
 
 ## 使用
 
@@ -114,13 +114,15 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 ```text
 /hatch-config                                                                  # 檢視目前設定
 /hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>
+/hatch-config provider=aliyun model=wan2.7-image access_key=<DASHSCOPE_API_KEY> base_url=https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1
 /hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
 /hatch-config test                                                             # 驗證探測（不出圖、不計費）
 /hatch-config test --live                                                      # 額外真出 1 張測試圖（會計費）
 /hatch-config clear
 ```
 
-未傳 `model` 時保留既有/預設模型；切換到 `volcengine` 會重設為 Ark 預設 `base_url` 與模型。也可直接執行 `python3 scripts/hatch_config.py ...` 或 `python3 scripts/image_config.py ...`。
+未傳 `model` 時保留既有/預設模型；切換到 `volcengine` / `aliyun` 會重設為對應 provider 的預設 `base_url` 與模型。`aliyun`（別名 `qwen` / `wan` / `dashscope` / `百煉` / `千問` / `萬象` 等）涵蓋阿里雲百煉千問 Qwen-Image（`qwen-image-3.0-pro` / `qwen-image-3.0` / `qwen-image-2.1-*` / `qwen-image-2.0*`）與萬象 Wan（`wan2.7-image*`、`wan2.6-t2i`、`wan2.5-t2i-preview`、`wan2.2-t2i-*`、`wan2.1-t2i-*`、`wanx-v1`）；模型簡寫：`qwen` → `qwen-image-3.0`、`wan` → `wan2.7-image`、`wanx` → `wan2.6-t2i`。也可直接執行 `python3 scripts/hatch_config.py ...` 或 `python3 scripts/image_config.py ...`。
 
 ## 官方網站
 

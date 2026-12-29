@@ -142,8 +142,8 @@ window.HATCH_I18N['en'] = {
       {
         tag: 'STEP 02',
         title: 'Configure an image backend (optional)',
-        desc: 'Skip this if your client already provides imagine / ImageGen / ImageEdit. Otherwise save an OpenAI-compatible or Volcengine Ark endpoint with /hatch-config or image_config.py.',
-        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>',
+        desc: 'Skip this if your client already provides imagine / ImageGen / ImageEdit. Otherwise save an OpenAI-compatible, Volcengine Ark, or Alibaba Cloud Model Studio (Qwen-Image / Wan) endpoint with /hatch-config or image_config.py.',
+        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>\n# or: /hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>',
         lang: 'text'
       },
       {

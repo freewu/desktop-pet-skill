@@ -85,7 +85,7 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 - Pillow, numpy
 - An image-generation backend, either:
   - the client's image tool — Pi's `imagine` extension, or WorkBuddy's built-in `ImageGen` / `ImageEdit` tools — then register each output with `record_imagegen_result.py`, or
-  - a configured endpoint: `/hatch-config provider=... model=... access_key=...` (or `python3 scripts/image_config.py set --provider openai|volcengine ...`)
+  - a configured endpoint: `/hatch-config provider=... model=... access_key=...` (or `python3 scripts/image_config.py set --provider openai|volcengine|aliyun ...`)
 
 ## Usage
 
@@ -114,13 +114,15 @@ Configure the image backend without editing env vars (stored in `~/.hatch-pet/im
 ```text
 /hatch-config                                                                  # show current config
 /hatch-config provider=volcengine model=doubao-seedream-4-0-250828 access_key=<ARK_KEY>
+/hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>
+/hatch-config provider=aliyun model=wan2.7-image access_key=<DASHSCOPE_API_KEY> base_url=https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1
 /hatch-config provider=openai model=gpt-image-2 access_key=<KEY> base_url=https://host/v1
 /hatch-config test                                                             # auth probe (no image, no billing)
 /hatch-config test --live                                                      # also generate one test image (billed)
 /hatch-config clear
 ```
 
-Without `model`, the existing/default model is kept; switching to `volcengine` resets `base_url`/`model` to Ark defaults. The same logic is available as `python3 scripts/hatch_config.py ...` and `python3 scripts/image_config.py ...`.
+Without `model`, the existing/default model is kept; switching to `volcengine` / `aliyun` resets `base_url`/`model` to that provider's defaults. `aliyun` (aliases `qwen`, `wan`, `dashscope`, `百炼`, `千问`, `万象` …) covers Alibaba Cloud Model Studio Qwen-Image (`qwen-image-3.0-pro` / `qwen-image-3.0` / `qwen-image-2.1-*` / `qwen-image-2.0*`) and Wan (`wan2.7-image*`, `wan2.6-t2i`, `wan2.5-t2i-preview`, `wan2.2-t2i-*`, `wan2.1-t2i-*`, `wanx-v1`); model shorthands: `qwen` → `qwen-image-3.0`, `wan` → `wan2.7-image`, `wanx` → `wan2.6-t2i`. The same logic is available as `python3 scripts/hatch_config.py ...` and `python3 scripts/image_config.py ...`.
 
 ## Official website
 

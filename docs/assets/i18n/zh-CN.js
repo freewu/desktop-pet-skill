@@ -142,8 +142,8 @@ window.HATCH_I18N['zh-CN'] = {
       {
         tag: 'STEP 02',
         title: '配置图像后端（可选）',
-        desc: '客户端自带 imagine / ImageGen / ImageEdit 时可跳过；否则用 /hatch-config 或 image_config.py 保存 OpenAI 兼容 / 火山方舟端点。',
-        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>',
+        desc: '客户端自带 imagine / ImageGen / ImageEdit 时可跳过；否则用 /hatch-config 或 image_config.py 保存 OpenAI 兼容 / 火山方舟 / 阿里云百炼（千问 Qwen-Image + 万象 Wan）端点。',
+        code: '/hatch-config provider=volcengine access_key=<ARK_KEY>\n# 或: /hatch-config provider=aliyun model=qwen-image-3.0 access_key=<DASHSCOPE_API_KEY>',
         lang: 'text'
       },
       {

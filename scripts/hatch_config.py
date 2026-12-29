@@ -7,12 +7,17 @@ Usage (key=value form or standard --flags):
       access_key=<ARK_KEY> [edit_model=NAME] [base_url=URL] [quality=high] [timeout=600]
   python hatch_config.py provider=openai model=gpt-image-2 access_key=<KEY> \\
       base_url=https://host/v1
+  python hatch_config.py provider=aliyun model=qwen-image-3.0 \\
+      access_key=<DASHSCOPE_API_KEY> [base_url=https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1]
+  python hatch_config.py provider=aliyun model=wan2.5-t2i-preview access_key=<DASHSCOPE_API_KEY>
   python hatch_config.py test [--live] [--size WxH] [--out PATH] [--timeout 120] [--insecure]
   python hatch_config.py clear [--config PATH]
 
 Notes:
   - Key aliases: access_key / api_key / key -> api_key (stored as "api_key").
-  - Provider aliases: ark / volc / 火山 / 火山方舟 -> volcengine; relay / 中转 -> openai.
+  - Provider aliases: ark / volc / 火山 / 火山方舟 -> volcengine; relay / 中转 -> openai;
+    aliyun / dashscope / bailian / 百炼 / 阿里云 / 通义 / qwen / 千问 / wan / 万象 / 万相 -> aliyun.
+  - Model shorthands for aliyun: qwen -> qwen-image-3.0, wan -> wan2.7-image, wanx -> wan2.6-t2i.
   - `base_url` / `endpoint` -> base_url; `edit_model` -> edit_model.
   - `model` is only changed when explicitly provided; `access_key` is never printed raw.
   - With no arguments -> show. With key=value / set flags -> set.
@@ -53,6 +58,10 @@ PROVIDER_ALIASES = {
     "openai": "openai", "relay": "openai", "openai-compatible": "openai", "中转": "openai", "兼容中转": "openai",
     "volcengine": "volcengine", "volc": "volcengine", "ark": "volcengine",
     "seedream": "volcengine", "火山": "volcengine", "火山方舟": "volcengine",
+    "aliyun": "aliyun", "ali": "aliyun", "dashscope": "aliyun", "bailian": "aliyun",
+    "百炼": "aliyun", "阿里云": "aliyun", "阿里云百炼": "aliyun",
+    "qwen": "aliyun", "千问": "aliyun", "通义": "aliyun", "通义千问": "aliyun",
+    "wan": "aliyun", "万象": "aliyun", "万相": "aliyun",
 }
 COMMANDS = ("show", "set", "test", "clear")
 

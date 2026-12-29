@@ -4,7 +4,7 @@
 The skill stores its image backend credentials in a JSON file (no env vars):
 
   ~/.hatch-pet/image-config.json
-  {"provider": "openai" | "volcengine",
+  {"provider": "openai" | "volcengine" | "aliyun",
    "api_key": "...", "base_url": "https://host/v1", "model": "gpt-image-2",
    "edit_model": null, "quality": "high", "timeout": 600}
 
@@ -12,12 +12,17 @@ For volcengine (火山方舟 Ark): base_url defaults to
 https://ark.cn-beijing.volces.com/api/v3, model to doubao-seedream-4-0-250828
 (edit_model optional; defaults to model when doing image-to-image).
 
+For aliyun (阿里云百炼 / Model Studio, 千问 Qwen-Image + 万象 Wan): base_url defaults
+to https://dashscope.aliyuncs.com/api/v1, model to qwen-image-3.0. Workspace / region
+endpoints (e.g. https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1) can be
+passed via --base-url; model accepts any qwen-image-* / wan* / wanx-* id.
+
 `run_imagegen.py` picks this file up automatically when no explicit
 --config / --from-codex / --from-ccswitch flag is passed.
 
 Usage:
   python image_config.py show      [--config PATH] [--json]
-  python image_config.py set       [--provider openai|volcengine]
+  python image_config.py set       [--provider openai|volcengine|aliyun]
                                    [--api-key K | --access-key K] [--base-url URL] [--model NAME]
                                    [--edit-model NAME] [--quality high] [--timeout 600]
                                    [--from FILE] [--config PATH]
@@ -47,29 +52,64 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_MODEL = "gpt-image-2"
 DEFAULT_MODEL_VOLC = "doubao-seedream-4-0-250828"
 DEFAULT_BASE_VOLC = "https://ark.cn-beijing.volces.com/api/v3"
-PROVIDERS = ("openai", "volcengine")
+DEFAULT_MODEL_ALIYUN = "qwen-image-3.0"
+DEFAULT_BASE_ALIYUN = "https://dashscope.aliyuncs.com/api/v1"
+PROVIDERS = ("openai", "volcengine", "aliyun")
+# Friendly shorthands accepted as --model for the aliyun provider
+ALIYUN_MODEL_ALIASES = {
+    "qwen": "qwen-image-3.0",
+    "qianwen": "qwen-image-3.0",
+    "千问": "qwen-image-3.0",
+    "wan": "wan2.7-image",
+    "wanxiang": "wan2.7-image",
+    "万象": "wan2.7-image",
+    "万相": "wan2.7-image",
+    "wanx": "wan2.6-t2i",
+}
 DEFAULT_QUALITY = "high"
 DEFAULT_TIMEOUT = 600
 
 API_KEY_FIELDS = ("api_key", "apiKey", "access_key", "accessKey", "ACCESS_KEY",
                   "key", "token", "openai_api_key", "OPENAI_API_KEY",
-                  "ark_api_key", "ARK_API_KEY")
+                  "ark_api_key", "ARK_API_KEY",
+                  "dashscope_api_key", "DASHSCOPE_API_KEY", "aliyun_api_key", "ALIYUN_API_KEY")
 BASE_URL_FIELDS = ("base_url", "baseUrl", "baseURL", "api_base", "endpoint",
-                   "openai_base_url", "OPENAI_BASE_URL", "ark_base_url", "ARK_BASE_URL")
+                   "openai_base_url", "OPENAI_BASE_URL", "ark_base_url", "ARK_BASE_URL",
+                   "dashscope_base_url", "DASHSCOPE_BASE_URL", "aliyun_base_url", "ALIYUN_BASE_URL")
 
 
 def provider_defaults(provider: str) -> dict:
     if provider == "volcengine":
         return {"model": DEFAULT_MODEL_VOLC, "base_url": DEFAULT_BASE_VOLC}
+    if provider == "aliyun":
+        return {"model": DEFAULT_MODEL_ALIYUN, "base_url": DEFAULT_BASE_ALIYUN}
     return {"model": DEFAULT_MODEL, "base_url": None}
 
 
-def infer_provider(provider: str | None, base_url: str | None) -> str:
+def normalize_model_name(provider: str, model: str | None) -> str | None:
+    if not model:
+        return model
+    model = model.strip()
+    if provider == "aliyun":
+        alias = ALIYUN_MODEL_ALIASES.get(model.lower())
+        if alias:
+            return alias
+    return model
+
+
+def infer_provider(provider: str | None, base_url: str | None, model: str | None = None) -> str:
     if provider in PROVIDERS:
         return provider
     probe = (base_url or "").lower()
+    if any(k in probe for k in ("dashscope", "aliyuncs.com", "maas.aliyun", "bailian")):
+        return "aliyun"
     if any(k in probe for k in ("volces.com", "volcengine", "ark.cn-")):
         return "volcengine"
+    m = (model or "").lower()
+    if m in ALIYUN_MODEL_ALIASES or m.startswith(("qwen-image", "qwen-image-", "wanx", "z-image")):
+        return "aliyun"
+    if m.startswith("wan") and (m.startswith("wan2") or m.startswith("wanx")):
+        return "aliyun"
     return "openai"
 
 
@@ -101,6 +141,19 @@ def normalize_base_url(url: str, provider: str = "openai") -> str:
             idx = path.index("/api/v3") + len("/api/v3")
             path = path[:idx]
         return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
+    if provider == "aliyun":
+        # Accept an OpenAI-compatible DashScope URL (…/compatible-mode/v1) or a bare
+        # host and normalize to the native DashScope base (…/api/v1).
+        if "/compatible-mode" in path:
+            path = path[:path.index("/compatible-mode")]
+        if "/api/v1" in path:
+            idx = path.index("/api/v1") + len("/api/v1")
+            path = path[:idx]
+        elif path in ("", "/"):
+            path = "/api/v1"
+        else:
+            path = path.rstrip("/") + "/api/v1"
+        return urlunsplit((parts.scheme, parts.netloc, path, parts.query, parts.fragment))
     if path in ("", "/"):
         return urlunsplit((parts.scheme, parts.netloc, "/v1", parts.query, parts.fragment))
     return url
@@ -124,18 +177,21 @@ def read_config_file(path: Path) -> tuple[dict, list[str]]:
         raise ValueError(f"配置文件根必须是 JSON 对象: {path}")
     api_key = first_present(raw, API_KEY_FIELDS)
     base_url = first_present(raw, BASE_URL_FIELDS)
-    provider = infer_provider(raw.get("provider") if isinstance(raw.get("provider"), str) else None, base_url)
+    raw_model = raw.get("model") if isinstance(raw.get("model"), str) and raw.get("model").strip() else None
+    provider = infer_provider(raw.get("provider") if isinstance(raw.get("provider"), str) else None,
+                              base_url, raw_model)
     defaults = provider_defaults(provider)
     if provider == "volcengine" and not base_url:
         base_url = DEFAULT_BASE_VOLC
-    raw_model = raw.get("model") if isinstance(raw.get("model"), str) and raw.get("model").strip() else None
+    if provider == "aliyun" and not base_url:
+        base_url = DEFAULT_BASE_ALIYUN
     raw_edit = raw.get("edit_model") if isinstance(raw.get("edit_model"), str) and raw.get("edit_model").strip() else None
     cfg = {
         "provider": provider,
         "api_key": api_key,
         "base_url": normalize_base_url(base_url, provider) if base_url else None,
-        "model": (raw_model or defaults["model"]).strip(),
-        "edit_model": raw_edit.strip() if raw_edit else None,
+        "model": normalize_model_name(provider, raw_model or defaults["model"]).strip(),
+        "edit_model": normalize_model_name(provider, raw_edit.strip()) if raw_edit else None,
         "quality": raw.get("quality") if isinstance(raw.get("quality"), str) else DEFAULT_QUALITY,
         "timeout": int(raw["timeout"]) if isinstance(raw.get("timeout"), (int, float)) else DEFAULT_TIMEOUT,
     }
@@ -326,6 +382,54 @@ def probe_volcengine(cfg: dict, timeout: float) -> dict:
             "hint": "check base_url (Ark 应为 https://ark.cn-beijing.volces.com/api/v3)"}
 
 
+def probe_aliyun(cfg: dict, timeout: float) -> dict:
+    """Auth/reachability probe for Aliyun Model Studio: POST a bogus model name to the
+    sync multimodal endpoint (never generates an image)."""
+    url = str(cfg.get("base_url") or DEFAULT_BASE_ALIYUN).rstrip("/") + \
+        "/services/aigc/multimodal-generation/generation"
+    payload = {
+        "model": "invalid-probe-model-hatch-pet",
+        "input": {"messages": [{"role": "user", "content": [{"text": "probe"}]}]},
+        "parameters": {"size": "1024*1024", "n": 1},
+    }
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST", headers={
+        "Authorization": f"Bearer {cfg.get('api_key')}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    })
+    status = None
+    body = ""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = resp.status
+            body = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        status = exc.code
+        body = exc.read().decode("utf-8", "replace")
+    except Exception as exc:
+        return {"ok": False, "url": url, "error": f"{type(exc).__name__}: {exc}"}
+    if status == 200:
+        return {"ok": True, "url": url, "status": status,
+                "note": "auth accepted (probe used a bogus model name; a real image may or may not have been generated)"}
+    try:
+        data = json.loads(body)
+        err = data.get("error") if isinstance(data, dict) else None
+        if not isinstance(err, dict):
+            err = {"code": data.get("code"), "message": data.get("message")} if isinstance(data, dict) else {"message": str(data)[:300]}
+    except Exception:
+        err = {"message": body[:300]}
+    out = {"url": url, "status": status, "error": err}
+    msg = " ".join(str(err.get(k) or "") for k in ("code", "message")).lower()
+    if status in (401, 403):
+        return {**out, "ok": False}
+    if status in (400, 404) and any(k in msg for k in (
+            "model", "parameter", "not exist", "not found", "invalid", "unsupported")):
+        return {**out, "ok": True,
+                "note": "auth accepted (bogus model probe rejected as expected; no image generated)"}
+    return {**out, "ok": False,
+            "hint": "check base_url (默认 https://dashscope.aliyuncs.com/api/v1 或 https://{WorkspaceId}.{region}.maas.aliyuncs.com/api/v1) 与地域 API Key"}
+
+
 def cmd_show(args) -> int:
     cfg, source, path, warnings = discover(args.config)
     if cfg is None:
@@ -382,7 +486,9 @@ def cmd_set(args) -> int:
     old_provider = existing.get("provider") or "openai"
     provider = args.provider or fcfg.get("provider") or existing.get("provider")
     if not provider:
-        provider = infer_provider(None, args.base_url or fcfg.get("base_url") or existing.get("base_url"))
+        provider = infer_provider(None,
+                                  args.base_url or fcfg.get("base_url") or existing.get("base_url"),
+                                  args.model or fcfg.get("model"))
     if provider not in PROVIDERS:
         print(json.dumps({"ok": False, "error": f"provider 只能是 {PROVIDERS}"}, ensure_ascii=False))
         return 1
@@ -399,6 +505,8 @@ def cmd_set(args) -> int:
         base_url = args.base_url or fcfg.get("base_url") or existing.get("base_url") or defaults["base_url"]
         model = args.model or fcfg.get("model") or existing.get("model") or defaults["model"]
         edit_model = args.edit_model or fcfg.get("edit_model") or existing.get("edit_model")
+    model = normalize_model_name(provider, model)
+    edit_model = normalize_model_name(provider, edit_model)
     quality = args.quality or fcfg.get("quality") or existing.get("quality") or DEFAULT_QUALITY
     timeout = int(args.timeout or fcfg.get("timeout") or existing.get("timeout") or DEFAULT_TIMEOUT)
 
@@ -475,6 +583,8 @@ def cmd_test(args) -> int:
                         "edit_model": cfg.get("edit_model")}
     if provider == "volcengine":
         probe = probe_volcengine(cfg, timeout=min(args.timeout, 30))
+    elif provider == "aliyun":
+        probe = probe_aliyun(cfg, timeout=min(args.timeout, 30))
     else:
         probe = probe_models(cfg["base_url"], cfg["api_key"], timeout=min(args.timeout, 20),
                              insecure=args.insecure)
@@ -487,11 +597,16 @@ def cmd_test(args) -> int:
             return 1
 
     if args.live:
-        live_size = args.size or ("1280x1280" if provider == "volcengine" else "1024x1024")
+        if provider == "aliyun":
+            model = str(cfg.get("model") or "").lower()
+            default_live = "1280x1280" if model.startswith(("wan2.6", "wan2.5")) else "1024x1024"
+        else:
+            default_live = "1280x1280" if provider == "volcengine" else "1024x1024"
+        live_size = args.size or default_live
         out = Path(args.out).expanduser() if args.out else hatch_config_path().parent / "image-config-test.png"
         out.parent.mkdir(parents=True, exist_ok=True)
-        if provider == "volcengine":
-            script = HERE / "volc_imagegen.py"
+        if provider in ("volcengine", "aliyun"):
+            script = HERE / ("volc_imagegen.py" if provider == "volcengine" else "aliyun_imagegen.py")
             cmd = [sys.executable, str(script), "generate",
                    "--prompt", args.prompt, "--size", live_size,
                    "--out", str(out), "--timeout", str(args.timeout)]
@@ -557,10 +672,11 @@ def main(argv=None) -> int:
 
     p_set = sub.add_parser("set", help="write the image config file")
     p_set.add_argument("--provider", choices=PROVIDERS, default=None,
-                       help="openai (OpenAI-compatible relay) or volcengine (火山方舟 Ark Seedream/SeedEdit)")
+                       help="openai (OpenAI-compatible relay), volcengine (火山方舟 Ark Seedream/SeedEdit) or aliyun (阿里云百炼 Qwen-Image / Wan)")
     p_set.add_argument("--api-key", "--access-key", dest="api_key", default=None)
     p_set.add_argument("--base-url", default=None)
-    p_set.add_argument("--model", default=None, help="text-to-image model / endpoint id")
+    p_set.add_argument("--model", default=None,
+                       help="text-to-image model / endpoint id (aliyun aliases: qwen, wan, wanx)")
     p_set.add_argument("--edit-model", default=None, help="image-to-image model / endpoint id (defaults to --model)")
     p_set.add_argument("--quality", default=None)
     p_set.add_argument("--timeout", type=int, default=None)
@@ -569,8 +685,8 @@ def main(argv=None) -> int:
 
     p_test = sub.add_parser("test", help="probe the endpoint (and optionally generate a test image)")
     p_test.add_argument("--config", default=None)
-    p_test.add_argument("--live", action="store_true", help="also run one real generation (1024x1024 for openai, 1280x1280 for volcengine)")
-    p_test.add_argument("--size", default=None, help="live test size WxH (default 1024x1024 openai / 1280x1280 volcengine)")
+    p_test.add_argument("--live", action="store_true", help="also run one real generation (1024x1024 openai/aliyun, 1280x1280 volcengine & wan2.5/2.6)")
+    p_test.add_argument("--size", default=None, help="live test size WxH (default 1024x1024 openai/aliyun / 1280x1280 volcengine)")
     p_test.add_argument("--out", default=None)
     p_test.add_argument("--prompt", default="A small round orange fox sticker, flat green background, centered.")
     p_test.add_argument("--timeout", type=int, default=120)
