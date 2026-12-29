@@ -120,6 +120,15 @@ python3 -c "import PIL, numpy; print(PIL.__version__, numpy.__version__)"
 
 未傳 `model` 時保留既有/預設模型；切換到 `volcengine` 會重設為 Ark 預設 `base_url` 與模型。也可直接執行 `python3 scripts/hatch_config.py ...` 或 `python3 scripts/image_config.py ...`。
 
+## 官方網站
+
+靜態專案官網位於 `docs/`：無建置步驟，支援 5 種語言（简体中文 / 繁體中文 / English / 日本語 / Español）、淺色 / 深色主題，以及 57 幀 8×9 精靈表即時示範。安裝 [just](https://github.com/casey/just) 後可本地預覽：
+
+```bash
+just website        # 在 http://localhost:8000/ 預覽 docs/
+just website 8080   # 指定連接埠
+```
+
 ## 目錄結構
 
 ```
@@ -128,6 +137,8 @@ AGENTS.md         # 開發 / 發版約定
 references/       # 資產契約、動畫列規格、QA 閾值
 prompts/          # Pi 斜線指令模板（hatch-config.md）
 scripts/          # 確定性 Python 流水線（含 install_skill.py 安裝腳本）
+docs/             # 官方網站靜態檔案（5 語言、淺色 / 深色、即時示範）
+justfile          # 本地預覽指令：just website [port]
 CHANGELOG.md      # 版本更新記錄
 ```
 

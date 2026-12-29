@@ -120,6 +120,15 @@ Configure the image backend without editing env vars (stored in `~/.hatch-pet/im
 
 Without `model`, the existing/default model is kept; switching to `volcengine` resets `base_url`/`model` to Ark defaults. The same logic is available as `python3 scripts/hatch_config.py ...` and `python3 scripts/image_config.py ...`.
 
+## Official website
+
+The static project site lives in `docs/` — no build step, 5 languages (简体中文 / 繁體中文 / English / 日本語 / Español), light / dark themes, and a live 57-frame 8×9 sprite-sheet demo. Preview it locally with [just](https://github.com/casey/just):
+
+```bash
+just website        # serves docs/ at http://localhost:8000/
+just website 8080   # custom port
+```
+
 ## Repository layout
 
 ```
@@ -128,6 +137,8 @@ AGENTS.md         # contribution / release conventions
 references/       # asset contract, animation-row spec, QA rubric
 prompts/          # Pi slash-command prompt templates (hatch-config.md)
 scripts/          # deterministic Python pipeline (+ install_skill.py installer)
+docs/             # official static website (5 languages, light / dark, live demo)
+justfile          # local preview recipe: just website [port]
 CHANGELOG.md      # release notes
 ```
 
