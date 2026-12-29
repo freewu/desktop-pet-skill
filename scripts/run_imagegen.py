@@ -23,8 +23,9 @@ Usage:
 
 Provider notes:
   * openai: row strips default to height 1024, base 1024x1024.
-  * volcengine: row strips default to 3840x1280 (Seedream min edge 1280,
-    max edge 4096, ratio <= 3:1), base 1280x1280.
+  * volcengine: row strips default to up to 3600x1280 (Seedream min edge
+    1280, max edge 4096, ratio <= 3:1 and area <= 4624220 px), base
+    1280x1280.
 """
 from __future__ import annotations
 
@@ -70,8 +71,11 @@ def default_hatch_config() -> Path | None:
     return p if p.exists() else None
 
 
-def row_canvas_size(frames: int, height: int = 1024, min_w: int = 1024, max_w: int = 3840) -> str:
+def row_canvas_size(frames: int, height: int = 1024, min_w: int = 1024, max_w: int = 3840,
+                    max_area: int | None = None) -> str:
     """Aspect-correct canvas for `frames` frames, clamped to the 3:1 tool limit."""
+    if max_area:
+        max_w = min(max_w, (max_area // height // 16) * 16)
     raw_w = frames * P.CELL_W / P.CELL_H * height
     w = int(raw_w // 16) * 16
     w = max(min_w, min(w, 3 * height, max_w))
@@ -81,6 +85,7 @@ def row_canvas_size(frames: int, height: int = 1024, min_w: int = 1024, max_w: i
 VOLC_ROW_HEIGHT = 1280
 VOLC_ROW_MIN_W = 1280
 VOLC_ROW_MAX_W = 3840
+VOLC_MAX_AREA = 4624220  # Ark Seedream rejects requests with area above this (e.g. 3840x1280)
 VOLC_BASE_SIZE = "1280x1280"
 OPENAI_BASE_SIZE = "1024x1024"
 
@@ -246,7 +251,8 @@ def main(argv=None) -> int:
                 continue
             if provider == "volcengine":
                 size = args.size or row_canvas_size(job["frames"], height=VOLC_ROW_HEIGHT,
-                                                    min_w=VOLC_ROW_MIN_W, max_w=VOLC_ROW_MAX_W)
+                                                    min_w=VOLC_ROW_MIN_W, max_w=VOLC_ROW_MAX_W,
+                                                    max_area=VOLC_MAX_AREA)
             else:
                 size = args.size or row_canvas_size(job["frames"])
 

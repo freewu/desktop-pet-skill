@@ -30,6 +30,12 @@ EDGE_SPILL_WARN = 6  # opaque edge pixels still tinted toward the key hue (visib
 EDGE_SPILL_FAIL = 40
 SPECK_WARN = 0
 SPECK_FAIL = 24
+RUNNING_ROWS = {"running-right", "running-left"}
+FOOT_BAND_FRACTION = 0.055  # lowest ~5.5% of the character height = feet/shoes
+FOOT_MOTION_WARN = 0.22     # median silhouette XOR/union between consecutive foot masks
+FOOT_MOTION_FAIL = 0.12
+FOOT_SHIFT_WARN = 10.0      # px the foot silhouette centroid travels across the cycle
+FOOT_SHIFT_FAIL = 8.0
 
 
 def island_sizes(alpha: np.ndarray, thresh: int = P.ALPHA_THRESHOLD):
@@ -144,6 +150,48 @@ def inspect_frame(path: Path, key_rgb) -> dict:
     return res
 
 
+def running_leg_motion(files: list[Path]) -> dict | None:
+    """Measure whether the feet actually alternate stride between frames.
+
+    Uses the lowest band of the character silhouette (= shoes/feet) and reports
+    the median consecutive-frame XOR/union plus the horizontal travel of the
+    foot centroid across the cycle. A stiff "sliding" run keeps both feet
+    planted in the same spot, so both numbers stay tiny.
+    """
+    if len(files) < 2:
+        return None
+    masks = []
+    for path in files:
+        with Image.open(path) as im:
+            masks.append(np.asarray(im.convert("RGBA"))[..., 3] > P.ALPHA_THRESHOLD)
+    union = np.logical_or.reduce(masks)
+    if not union.any():
+        return None
+    ys, _xs = np.nonzero(union)
+    y1 = int(ys.max()) + 1
+    h = int(ys.max()) + 1 - int(ys.min())
+    band_rows = max(6, int(round(h * FOOT_BAND_FRACTION)))
+    band = [m[y1 - band_rows:y1] for m in masks]
+    ratios = []
+    for i in range(len(band)):
+        a = band[i]
+        b = band[(i + 1) % len(band)]
+        u = int(np.logical_or(a, b).sum())
+        ratios.append(float(np.logical_xor(a, b).sum()) / max(u, 1))
+    centroids = []
+    for b in band:
+        _yy, xx = np.nonzero(b)
+        if len(xx):
+            centroids.append(float(xx.mean()))
+    shift = (max(centroids) - min(centroids)) if len(centroids) >= 2 else 0.0
+    return {
+        "foot_motion": round(statistics.median(ratios), 3),
+        "foot_shift": round(shift, 1),
+        "band_rows": band_rows,
+        "transitions": [round(r, 3) for r in ratios],
+    }
+
+
 def inspect_row(run_dir: Path, row: dict, key_rgb) -> dict:
     frame_dir = run_dir / "decoded" / "frames" / row["name"]
     out = {"row": row["name"], "index": row["index"], "expected_frames": row["frames"],
@@ -180,6 +228,19 @@ def inspect_row(run_dir: Path, row: dict, key_rgb) -> dict:
 
     for path in files:
         out["frames"].append(inspect_frame(path, key_rgb))
+
+    if row["name"] in RUNNING_ROWS:
+        motion = running_leg_motion(files)
+        if motion is not None:
+            out["leg_motion"] = motion
+            fm, fs = motion["foot_motion"], motion["foot_shift"]
+            if fs < FOOT_SHIFT_FAIL or fm < FOOT_MOTION_FAIL:
+                out["issues"].append(
+                    f"running legs look static/sliding (foot_motion={fm}, foot_shift={fs}px): "
+                    "feet must alternate forward/back with visible lift")
+            elif fs < FOOT_SHIFT_WARN or fm < FOOT_MOTION_WARN:
+                out["warnings"].append(
+                    f"running stride is subtle (foot_motion={fm}, foot_shift={fs}px)")
 
     bboxes = [f["bbox"] for f in out["frames"] if f.get("bbox")]
     if len(bboxes) >= 2:

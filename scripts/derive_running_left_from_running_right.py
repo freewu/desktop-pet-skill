@@ -66,8 +66,19 @@ def main(argv=None) -> int:
         hist.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(dst_path, hist / f"{dst_job['id']}.attempt{dst_job.get('attempt', 1)}{dst_path.suffix}")
 
+    frames = int(src_job.get("frames") or dst_job.get("frames") or P.ROW_BY_NAME["running-left"]["frames"])
     with Image.open(src_path) as im:
-        mirrored = im.convert("RGBA").transpose(Image.FLIP_LEFT_RIGHT)
+        src = im.convert("RGBA")
+        w, h = src.size
+        # Mirror each frame cell in place so temporal order is preserved. Flipping
+        # the whole strip would also reverse frame order (moonwalking / interpolation
+        # mismatch) while still storing the requested number of columns.
+        bounds = [round(i * w / frames) for i in range(frames + 1)]
+        mirrored = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        for i in range(frames):
+            x0, x1 = bounds[i], bounds[i + 1]
+            cell = src.crop((x0, 0, x1, h)).transpose(Image.FLIP_LEFT_RIGHT)
+            mirrored.paste(cell, (x0, 0))
         mirrored.save(dst_path, format="PNG")
         size = list(mirrored.size)
 

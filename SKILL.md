@@ -96,7 +96,7 @@ python3 $S/image_config.py clear         # 删除 ~/.hatch-pet/image-config.json
 ```
 
 - `provider` 未显式给出时：`base_url` 命中 `volces.com` / `volcengine` 会自动判为 `volcengine`，否则 `openai`；`--provider` 切换时会把 `base_url` / `model` 重置为新 provider 的默认值。
-- 火山方舟尺寸约束：宽高均在 1280–4096 之间、比例 ≤ 3:1，因此 `run_imagegen.py` 对 volcengine 自动使用 base `1280x1280`、行条带 `3840x1280`；行任务的参考图（base + guide）放入请求的 `image` 字段，模型优先取 `edit_model`。
+- 火山方舟尺寸约束：宽高均在 1280–4096 之间、比例 ≤ 3:1，因此 `run_imagegen.py` 对 volcengine 自动使用 base `1280x1280`、行条带最大 `3600x1280`（受 1280 最小边、3:1 比例与 4624220 像素面积上限共同约束）；行任务的参考图（base + guide）放入请求的 `image` 字段，模型优先取 `edit_model`。
 - `run_imagegen.py` 在未显式传 `--config` / `--from-codex` / `--from-ccswitch` 时**会自动使用** `~/.hatch-pet/image-config.json`（或 `HATCH_PET_IMAGEGEN_CONFIG` 指向的文件）；`show`/`test` 的发现顺序：`--config` → 环境变量 → `~/.hatch-pet/image-config.json` → 当前目录 `photo/api_key.json`、`.secrets/{image_api,relay_imagegen,image_config,config}.json` → relay skill 私有配置 → relay 全局配置 → Codex config.toml/auth.json（会提示其对话网关未必支持图像模型）。
 
 ## 工作流
@@ -142,7 +142,7 @@ python3 $S/record_imagegen_result.py --run-dir $RUN --job base --image $RUN/out/
 python3 $S/record_imagegen_result.py --run-dir $RUN --job row-00-idle --image /path/idle.png
 ```
 
-行图输出画幅默认 `3072x1024`（openai 后端）或 `3840x1280`（volcengine 后端，Seedream 最小边 1280），均为 3:1，提示词里已要求把 N 帧**等距铺满整幅宽度**、每帧水平居中。用 `run_imagegen.py` 一条命令跑完所有待生成的 pending 行（会跳过可镜像的 `running-left`，已登记的 job 不会重复生成）：
+行图输出画幅默认 `3072x1024`（openai 后端）或最大 `3600x1280`（volcengine 后端：Seedream 最小边 1280、最大面积 4624220 像素），约 3:1，提示词里已要求把 N 帧**等距铺满整幅宽度**、每帧水平居中。用 `run_imagegen.py` 一条命令跑完所有待生成的 pending 行（会跳过可镜像的 `running-left`，已登记的 job 不会重复生成）：
 
 ```bash
 python3 $S/run_imagegen.py --run-dir $RUN [--config /path/to/.secrets/config.json] [--no-guides] [--size 3072x1024] [--dry-run]
@@ -169,7 +169,9 @@ python3 $S/compose_atlas.py         --run-dir $RUN            # 拼 1536×1872 a
 python3 $S/validate_atlas.py        --run-dir $RUN            # 契约 QA → qa_report.json
 ```
 
-抽帧说明：脚本会抠掉 chroma key（软 alpha + 颜色反解 + 键色溢色抑制 despill + 清杂点）、把 strip 按帧数等分，并按**帧中位尺寸**定标（保证 9 行角色大小一致），再按整行内容并集钳制后共享同一缩放与偏移、底对齐到地面基线（保留跳跃高度/跑步起伏，不裁切）。两种硬失败会直接判该行 fail：抠图失败（四角仍不透明，chroma key 不对）与**排布校验不过**（某等分列内容量远低于中位数，或内容跨过等分边界 → 帧没铺满画幅/挤在一起/跨格重叠）。
+抽帧说明：脚本会抠掉 chroma key（软 alpha + 颜色反解 + 键色溢色抑制 despill + 清杂点）、把 strip 按帧数等分，并按**帧中位尺寸**定标（保证 9 行角色大小一致），再按整行内容并集钳制后共享同一缩放与偏移、底对齐到地面基线（保留跳跃高度/跑步起伏，不裁切）。三种硬失败会直接判该行 fail：抠图失败（四角仍不透明，chroma key 不对）、**排布校验不过**（某等分列内容量远低于中位数，或内容跨过等分边界 → 帧没铺满画幅/挤在一起/跨格重叠）、**奔跑行脚部不动**（`running-right` / `running-left` 的脚部剪影 `foot_motion` / `foot_shift` 低于阈值，说明生成成了双脚钉死原地滑行）。
+
+奔跑行提示词内置 8 帧逐帧姿势（前后交替迈步、屈膝抬脚、身体起伏、手臂反摆）并声明「动作优先」：角色描述里的「正面站立 / 双手自然垂放」只适用于基准图与待机行，奔跑行必须侧身朝跑动方向并完全替换四肢姿势；如果生成结果仍像站姿滑行，`queue_pet_repairs.py --note` 里强调「双腿前后交替迈步、抬脚离地、不要双脚并拢」重生成该行。
 
 ### 5. 预览与打包
 

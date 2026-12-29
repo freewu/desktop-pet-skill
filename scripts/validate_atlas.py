@@ -114,8 +114,15 @@ def validate(run_dir: Path) -> dict:
                             sarr = np.asarray(sim.convert("RGBA").transpose(Image.FLIP_LEFT_RIGHT), dtype=np.int16)
                             tarr = np.asarray(tim.convert("RGBA"), dtype=np.int16)
                         if sarr.shape == tarr.shape:
-                            diff = np.abs(sarr - tarr).max(axis=-1)
-                            bad = float((diff > 24).mean())
+                            # Allow a 1px alignment shift: the extraction step
+                            # centres each row's union bbox independently, so a
+                            # mirrored row can round to the neighbouring pixel.
+                            bad = 1.0
+                            for dy in (-1, 0, 1):
+                                for dx in (-1, 0, 1):
+                                    shifted = np.roll(tarr, (dy, dx), axis=(0, 1))
+                                    diff = np.abs(sarr - shifted).max(axis=-1)
+                                    bad = min(bad, float((diff > 24).mean()))
                             if bad > 0.02:
                                 warnings.append(
                                     f"mirrored frame {col} differs from mirrored running-right ({bad:.1%} px)")

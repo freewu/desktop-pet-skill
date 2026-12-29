@@ -55,7 +55,10 @@ def prompt_base(name, description, chroma_hex, reference):
 
 def prompt_row(row, name, description, chroma_hex, reference, guide_rel, base_rel):
     frames = row["frames"]
-    looping = row["name"] in LOOPING_ROWS
+    row_name = row["name"]
+    looping = row_name in LOOPING_ROWS
+    running = row_name in ("running-right", "running-left")
+    poses = row.get("poses") or []
     base_note = (
         f"【基准角色锚点】必须严格复刻 {base_rel} 里的角色设计（轮廓、配色、比例、道具），"
         "不要重新设计角色。"
@@ -78,10 +81,29 @@ def prompt_row(row, name, description, chroma_hex, reference, guide_rel, base_re
         f"- 每帧角色大小、机位、配色完全一致；只允许肢体/表情/位置按动作变化",
         f"- 第 1 帧与最后一帧{'必须能无缝衔接（循环）' if looping else '为动作的起止（一次性动作，回到近似待机姿态）'}",
         "- 帧与帧之间是连续动作的分解，不要每帧都是完全不同的姿势",
-        "- 角色脚底/支撑点保持在同一地面基线上（跳跃行允许整帧上下位移）",
+    ]
+    if running:
+        lines += [
+            f"- 奔跑是完整 8 帧步态循环：双腿必须明显交替前后迈出，膝盖弯曲，抬起的脚真实离地；"
+            "第 1-4 帧与第 5-8 帧左右腿/手臂互换；相邻帧的腿脚位置必须明显不同",
+            "- 支撑脚落在同一地面基线，另一只脚抬离地面；允许身体随步伐轻微上下起伏，但角色大小/机位不变",
+            "- 严禁双脚并拢钉死原地、双腿不分开、只平移不迈腿、或只摆手臂不迈步的滑行跑",
+        ]
+    else:
+        lines.append("- 角色脚底/支撑点保持在同一地面基线上（跳跃行允许整帧上下位移）")
+    lines += [
         "- 所有帧都只能有一个角色，不能缺帧、不能多帧、不能合并格子",
-        "",
-        base_note,
+    ]
+    if poses:
+        lines += ["", f"【逐帧姿势（{frames} 帧必须按此顺序变化，不可省略或重复）】"]
+        for i, pose in enumerate(poses, 1):
+            lines.append(f"第 {i} 帧：{pose}")
+        lines += [
+            "",
+            "【动作优先】角色描述里的站姿/朝向/手部姿态（如“正面站立”“双手自然垂放”）只用于基准图与待机行；"
+            "本行必须以上面的动作和逐帧姿势为准，改变身体朝向与四肢，不要照搬站姿。",
+        ]
+    lines += [
         "",
         build_common_block(name, description, chroma_hex, reference, base_note),
     ]
